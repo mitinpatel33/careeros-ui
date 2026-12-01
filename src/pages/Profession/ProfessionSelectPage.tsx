@@ -20,7 +20,11 @@ import LayersRoundedIcon from "@mui/icons-material/LayersRounded";
 import { motion, type Variants } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useProfession } from "./UseProfession";
-import { getProfession, PROFESSIONS, type ProfessionId } from "./ProfessionConfig";
+import {
+    getProfession,
+    PROFESSIONS,
+    type ProfessionId,
+} from "./ProfessionConfig";
 
 const themeStyles = {
     titleColor: "#1d4ed8",
@@ -57,15 +61,12 @@ const glass = {
 const ProfessionSelectPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { profession, setProfession } = useProfession();
+    const { profession } = useProfession();
 
-    // Ignore stale/legacy ids (e.g. a previously saved "other")
-    const [selected, setSelected] = useState<ProfessionId | null>(
-        getProfession(profession)?.id ?? null,
-    );
+    const [picked, setSelected] = useState<ProfessionId | null>(null);
+    const selected = picked ?? getProfession(profession)?.id ?? null;
     const [query, setQuery] = useState("");
 
-    // Opened from profile ("change profession") vs first time after signup
     const isChange = Boolean(location.state?.change);
 
     const filtered = useMemo(() => {
@@ -80,14 +81,19 @@ const ProfessionSelectPage = () => {
 
     const handleContinue = () => {
         if (!selected) return;
-        setProfession(selected);
-        navigate("/candidate/profile", { replace: true });
+        // Matches MainRoutes path: "profession/step" -> "/candidate/profession/step"
+        navigate("/candidate/profession/step", {
+            state: { profession: selected, change: isChange },
+        });
     };
 
     return (
         <Box sx={{ width: "100%", minHeight: "100%", overflowX: "hidden" }}>
-            <motion.div variants={containerVariants} initial="hidden" animate="visible">
-                {/* ───────── Header ───────── */}
+            <motion.div
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+            >
                 <motion.div variants={itemVariants}>
                     <Paper
                         elevation={0}
@@ -107,7 +113,11 @@ const ProfessionSelectPage = () => {
                                 alignItems: { xs: "stretch", md: "center" },
                             }}
                         >
-                            <Stack direction="row" spacing={{ xs: 1.5, sm: 2 }} sx={{ alignItems: "center", minWidth: 0 }}>
+                            <Stack
+                                direction="row"
+                                spacing={{ xs: 1.5, sm: 2 }}
+                                sx={{ alignItems: "center", minWidth: 0 }}
+                            >
                                 <Box
                                     sx={{
                                         flexShrink: 0,
@@ -121,7 +131,9 @@ const ProfessionSelectPage = () => {
                                         boxShadow: themeStyles.activeShadow,
                                     }}
                                 >
-                                    <WorkspacePremiumRoundedIcon sx={{ fontSize: { xs: 24, sm: 28 } }} />
+                                    <WorkspacePremiumRoundedIcon
+                                        sx={{ fontSize: { xs: 24, sm: 28 } }}
+                                    />
                                 </Box>
                                 <Box sx={{ minWidth: 0 }}>
                                     <Typography
@@ -145,7 +157,8 @@ const ProfessionSelectPage = () => {
                                             fontSize: { xs: 12.5, sm: 14 },
                                         }}
                                     >
-                                        We'll tailor your profile steps and resume sections to your field.
+                                        We&apos;ll tailor your profile steps and resume sections to
+                                        your field.
                                     </Typography>
                                 </Box>
                             </Stack>
@@ -169,12 +182,18 @@ const ProfessionSelectPage = () => {
                                     input: {
                                         startAdornment: (
                                             <InputAdornment position="start">
-                                                <SearchRoundedIcon sx={{ color: themeStyles.iconColor }} />
+                                                <SearchRoundedIcon
+                                                    sx={{ color: themeStyles.iconColor }}
+                                                />
                                             </InputAdornment>
                                         ),
                                         endAdornment: query ? (
                                             <InputAdornment position="end">
-                                                <IconButton size="small" aria-label="Clear search" onClick={() => setQuery("")}>
+                                                <IconButton
+                                                    size="small"
+                                                    aria-label="Clear search"
+                                                    onClick={() => setQuery("")}
+                                                >
                                                     <CloseRoundedIcon fontSize="small" />
                                                 </IconButton>
                                             </InputAdornment>
@@ -186,7 +205,6 @@ const ProfessionSelectPage = () => {
                     </Paper>
                 </motion.div>
 
-                {/* ───────── Profession cards ───────── */}
                 <Box
                     role="radiogroup"
                     aria-label="Profession"
@@ -205,7 +223,11 @@ const ProfessionSelectPage = () => {
                         const active = selected === p.id;
                         const Icon = p.icon;
                         return (
-                            <motion.div key={p.id} variants={itemVariants} style={{ height: "100%" }}>
+                            <motion.div
+                                key={p.id}
+                                variants={itemVariants}
+                                style={{ height: "100%" }}
+                            >
                                 <Paper
                                     elevation={0}
                                     role="radio"
@@ -230,7 +252,9 @@ const ProfessionSelectPage = () => {
                                         borderRadius: "20px",
                                         outline: "none",
                                         overflow: "hidden",
-                                        bgcolor: active ? "rgba(255,255,255,0.96)" : "rgba(255,255,255,0.78)",
+                                        bgcolor: active
+                                            ? "rgba(255,255,255,0.96)"
+                                            : "rgba(255,255,255,0.78)",
                                         border: active
                                             ? `1.5px solid ${p.accent}`
                                             : "1.5px solid rgba(255,255,255,0.8)",
@@ -247,7 +271,6 @@ const ProfessionSelectPage = () => {
                                         "&:focus-visible": {
                                             boxShadow: `0 0 0 3px ${alpha(p.accent, 0.4)}`,
                                         },
-                                        // soft accent wash in the corner
                                         "&::before": {
                                             content: '""',
                                             position: "absolute",
@@ -262,7 +285,11 @@ const ProfessionSelectPage = () => {
                                         },
                                     }}
                                 >
-                                    <Stack direction="row" spacing={1.75} sx={{ alignItems: "flex-start", position: "relative" }}>
+                                    <Stack
+                                        direction="row"
+                                        spacing={1.75}
+                                        sx={{ alignItems: "flex-start", position: "relative" }}
+                                    >
                                         <Box
                                             sx={{
                                                 flexShrink: 0,
@@ -274,8 +301,11 @@ const ProfessionSelectPage = () => {
                                                 color: active ? "#fff" : p.accent,
                                                 bgcolor: active ? p.accent : alpha(p.accent, 0.12),
                                                 border: `1px solid ${alpha(p.accent, active ? 0 : 0.2)}`,
-                                                boxShadow: active ? `0 8px 18px ${alpha(p.accent, 0.4)}` : "none",
-                                                transition: "background-color .2s, color .2s, box-shadow .2s, border-color .2s",
+                                                boxShadow: active
+                                                    ? `0 8px 18px ${alpha(p.accent, 0.4)}`
+                                                    : "none",
+                                                transition:
+                                                    "background-color .2s, color .2s, box-shadow .2s, border-color .2s",
                                             }}
                                         >
                                             <Icon sx={{ fontSize: { xs: 24, sm: 26 } }} />
@@ -308,17 +338,26 @@ const ProfessionSelectPage = () => {
                                             <Stack
                                                 direction="row"
                                                 spacing={0.5}
-                                                sx={{ mt: 1.25, alignItems: "center", color: alpha("#0f172a", 0.55) }}
+                                                sx={{
+                                                    mt: 1.25,
+                                                    alignItems: "center",
+                                                    color: alpha("#0f172a", 0.55),
+                                                }}
                                             >
                                                 <LayersRoundedIcon sx={{ fontSize: 15 }} />
-                                                <Typography sx={{ fontFamily: FONT, fontSize: 12, fontWeight: 600 }}>
+                                                <Typography
+                                                    sx={{
+                                                        fontFamily: FONT,
+                                                        fontSize: 12,
+                                                        fontWeight: 600,
+                                                    }}
+                                                >
                                                     +{p.extraSteps.length} specialised sections
                                                 </Typography>
                                             </Stack>
                                         </Box>
                                     </Stack>
 
-                                    {/* selection indicator (radio-style) */}
                                     <Box
                                         sx={{
                                             position: "absolute",
@@ -346,22 +385,53 @@ const ProfessionSelectPage = () => {
                 {filtered.length === 0 && (
                     <Paper
                         elevation={0}
-                        sx={{ ...glass, borderRadius: "20px", py: 6, px: 2, textAlign: "center", boxShadow: themeStyles.softShadow }}
+                        sx={{
+                            ...glass,
+                            borderRadius: "20px",
+                            py: 6,
+                            px: 2,
+                            textAlign: "center",
+                            boxShadow: themeStyles.softShadow,
+                        }}
                     >
-                        <SearchRoundedIcon sx={{ fontSize: 36, color: alpha(themeStyles.iconColor, 0.5) }} />
-                        <Typography sx={{ fontFamily: FONT, fontWeight: 700, color: themeStyles.titleColor, mt: 1 }}>
+                        <SearchRoundedIcon
+                            sx={{ fontSize: 36, color: alpha(themeStyles.iconColor, 0.5) }}
+                        />
+                        <Typography
+                            sx={{
+                                fontFamily: FONT,
+                                fontWeight: 700,
+                                color: themeStyles.titleColor,
+                                mt: 1,
+                            }}
+                        >
                             No profession found
                         </Typography>
-                        <Typography sx={{ fontFamily: FONT, fontSize: 13, color: "text.secondary", mt: 0.5 }}>
-                            Try a different keyword, like "software" or "law".
+                        <Typography
+                            sx={{
+                                fontFamily: FONT,
+                                fontSize: 13,
+                                color: "text.secondary",
+                                mt: 0.5,
+                            }}
+                        >
+                            Try a different keyword, like &ldquo;software&rdquo; or
+                            &ldquo;law&rdquo;.
                         </Typography>
-                        <Button onClick={() => setQuery("")} sx={{ mt: 1.5, textTransform: "none", fontFamily: FONT, fontWeight: 700 }}>
+                        <Button
+                            onClick={() => setQuery("")}
+                            sx={{
+                                mt: 1.5,
+                                textTransform: "none",
+                                fontFamily: FONT,
+                                fontWeight: 700,
+                            }}
+                        >
                             Clear search
                         </Button>
                     </Paper>
                 )}
 
-                {/* ───────── Selected summary + action bar ───────── */}
                 <motion.div
                     variants={itemVariants}
                     style={{ position: "sticky", bottom: 12, zIndex: 10, marginTop: 24 }}
@@ -386,13 +456,17 @@ const ProfessionSelectPage = () => {
                             <Box sx={{ minWidth: 0, flex: 1 }}>
                                 <Typography
                                     noWrap
-                                    sx={{ fontFamily: FONT, fontWeight: 700, fontSize: { xs: 13, sm: 14 }, color: themeStyles.titleColor }}
+                                    sx={{
+                                        fontFamily: FONT,
+                                        fontWeight: 700,
+                                        fontSize: { xs: 13, sm: 14 },
+                                        color: themeStyles.titleColor,
+                                    }}
                                 >
                                     {selectedDef
                                         ? `${selectedDef.title} — profile includes:`
                                         : "Select a profession to continue"}
                                 </Typography>
-                                {/* Fixed-height single row: selecting a card can never resize the bar */}
                                 <Stack
                                     direction="row"
                                     sx={{
@@ -434,7 +508,13 @@ const ProfessionSelectPage = () => {
                                             ))}
                                         </>
                                     ) : (
-                                        <Typography sx={{ fontFamily: FONT, fontSize: 12, color: "text.secondary" }}>
+                                        <Typography
+                                            sx={{
+                                                fontFamily: FONT,
+                                                fontSize: 12,
+                                                color: "text.secondary",
+                                            }}
+                                        >
                                             Your profession-specific sections will appear here.
                                         </Typography>
                                     )}

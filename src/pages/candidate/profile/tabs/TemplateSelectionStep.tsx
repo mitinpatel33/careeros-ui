@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -10,6 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import Lock from "@mui/icons-material/Lock";
 import { motion } from "framer-motion";
 
 import { SAMPLE_RESUME_DATA } from "../../../../utils/sampleResumeData";
@@ -26,9 +27,7 @@ import {
   tierOf,
 } from "../../../../components/templates/templateAccess";
 import { TIER_THEME } from "../../../payment/glass";
-import Lock from "@mui/icons-material/Lock";
 
-// Visual style tokens for Glassmorphism Theme
 const glassStyles = {
   containerBg: "rgba(255, 255, 255, 0.45)",
   cardBg: "rgba(255, 255, 255, 0.65)",
@@ -42,56 +41,105 @@ const glassStyles = {
 
 type ThemeFilter = TemplateTheme | "All";
 
-const ScaledResumePreview = ({
-  Component,
-}: {
-  Component: TemplateRegistryEntry["Component"];
-}) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.25);
+const ScaledResumePreview = memo(
+  ({
+    Component,
+    priority = false,
+  }: {
+    Component: TemplateRegistryEntry["Component"];
+    priority?: boolean;
+  }) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [scale, setScale] = useState(0.25);
+    const [shouldRender, setShouldRender] = useState(priority);
 
-  useEffect(() => {
-    const updateScale = () => {
-      if (containerRef.current)
-        setScale(containerRef.current.clientWidth / 794);
-    };
-    updateScale();
-    const resizeObserver = new ResizeObserver(updateScale);
-    if (containerRef.current) resizeObserver.observe(containerRef.current);
-    return () => resizeObserver.disconnect();
-  }, []);
+    useEffect(() => {
+      const el = containerRef.current;
+      if (!el) return;
 
-  return (
-    <Box
-      ref={containerRef}
-      sx={{
-        width: "100%",
-        paddingTop: "141.4%",
-        position: "relative",
-        overflow: "hidden",
-        bgcolor: "#ffffff",
-        borderRadius: "12px",
-        boxShadow: "0 4px 14px rgba(0, 0, 0, 0.06)",
-      }}
-    >
+      const updateScale = () => {
+        if (el.clientWidth > 0) {
+          setScale(el.clientWidth / 794);
+        }
+      };
+
+      updateScale();
+      const resizeObserver = new ResizeObserver(updateScale);
+      resizeObserver.observe(el);
+
+      return () => resizeObserver.disconnect();
+    }, []);
+
+    useEffect(() => {
+      if (shouldRender) return;
+      const el = containerRef.current;
+      if (!el) return;
+
+      if (typeof IntersectionObserver === "undefined") {
+        setShouldRender(true);
+        return;
+      }
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setShouldRender(true);
+            observer.disconnect();
+          }
+        },
+        { rootMargin: "250px" }
+      );
+
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [shouldRender]);
+
+    return (
       <Box
+        ref={containerRef}
         sx={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "794px",
-          height: "1123px",
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
-          pointerEvents: "none",
-          userSelect: "none",
+          width: "100%",
+          paddingTop: "141.4%",
+          position: "relative",
+          overflow: "hidden",
+          bgcolor: "#ffffff",
+          borderRadius: "12px",
+          boxShadow: "0 4px 14px rgba(0, 0, 0, 0.06)",
+          contain: "layout style paint",
         }}
       >
-        <Component data={SAMPLE_RESUME_DATA as any} />
+        <Box
+          sx={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "794px",
+            height: "1123px",
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+            pointerEvents: "none",
+            userSelect: "none",
+            willChange: "transform",
+          }}
+        >
+          {shouldRender ? (
+            <Component data={SAMPLE_RESUME_DATA as any} />
+          ) : (
+            <Box
+              sx={{
+                width: "100%",
+                height: "100%",
+                bgcolor: "#f8fafc",
+              }}
+            />
+          )}
+        </Box>
       </Box>
-    </Box>
-  );
-};
+    );
+  }
+);
+
+ScaledResumePreview.displayName = "ScaledResumePreview";
 
 interface TemplateSelectionStepProps {
   isFirst?: boolean;
@@ -113,7 +161,7 @@ const TemplateSelectionStep = ({
   onUpgrade,
 }: TemplateSelectionStepProps) => {
   const [selected, setSelected] = useState<string | undefined>(
-    initialSelected || DEFAULT_TEMPLATE_ID,
+    initialSelected || DEFAULT_TEMPLATE_ID
   );
   const [theme, setTheme] = useState<ThemeFilter>("All");
 
@@ -122,21 +170,26 @@ const TemplateSelectionStep = ({
       theme === "All"
         ? VISIBLE_TEMPLATES
         : VISIBLE_TEMPLATES.filter((t) => t.theme === theme),
-    [theme],
+    [theme]
   );
 
   const selectedLocked = selected ? !canUseTemplate(userPlan, selected) : false;
 
-  // Locked template -> open the pricing screen instead of selecting it
   const handlePick = (id: string) => {
-    if (canUseTemplate(userPlan, id)) setSelected(id);
-    else onUpgrade(tierOf(id));
+    if (canUseTemplate(userPlan, id)) {
+      setSelected(id);
+    } else {
+      onUpgrade(tierOf(id));
+    }
   };
 
   const handleSubmit = () => {
     if (!selected) return;
-    if (selectedLocked) return onUpgrade(tierOf(selected));
-    if (selected) onSubmit({ selectedTemplate: selected });
+    if (selectedLocked) {
+      onUpgrade(tierOf(selected));
+      return;
+    }
+    onSubmit({ selectedTemplate: selected });
   };
 
   return (
@@ -179,7 +232,6 @@ const TemplateSelectionStep = ({
         Pick a colour theme, then select the layout you like best.
       </Typography>
 
-      {/* Theme filter: one swipeable row on phones, wrapped & centred on larger screens */}
       <Stack
         direction="row"
         sx={{
@@ -230,11 +282,10 @@ const TemplateSelectionStep = ({
                 }}
               />
             );
-          },
+          }
         )}
       </Stack>
 
-      {/* Template grid: 2 per row on phones, 2 on tablets, 3 on desktop */}
       <Grid
         container
         spacing={{ xs: 1.5, sm: 3 }}
@@ -248,7 +299,10 @@ const TemplateSelectionStep = ({
 
           return (
             <Grid key={template.id} size={{ xs: 6, sm: 6, md: 4 }}>
-              <motion.div whileHover={{ y: -5 }} transition={{ duration: 0.2 }}>
+              <motion.div
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.18 }}
+              >
                 <Card
                   elevation={0}
                   onClick={() => handlePick(template.id)}
@@ -283,14 +337,16 @@ const TemplateSelectionStep = ({
                         boxShadow: isSelected
                           ? "0 10px 25px rgba(37, 99, 235, 0.25)"
                           : "0 4px 12px rgba(0, 0, 0, 0.03)",
-                        transition: "all 0.25s ease-in-out",
+                        transition: "border-color 0.2s ease, box-shadow 0.2s ease",
                       }}
                     >
                       <Box sx={{ opacity: locked ? 0.88 : 1 }}>
-                        <ScaledResumePreview Component={template.Component} />
+                        <ScaledResumePreview
+                          Component={template.Component}
+                          priority={index < 6}
+                        />
                       </Box>
 
-                      {/* Plan badge on locked templates */}
                       {locked && (
                         <Box
                           sx={{
@@ -322,7 +378,6 @@ const TemplateSelectionStep = ({
                             position: "absolute",
                             inset: 0,
                             bgcolor: "rgba(37, 99, 235, 0.1)",
-                            backdropFilter: "blur(2px)",
                             borderRadius: "16px",
                             display: "flex",
                             alignItems: "center",
@@ -420,7 +475,6 @@ const TemplateSelectionStep = ({
         })}
       </Grid>
 
-      {/* Back / Next stay reachable while scrolling a long grid on phones */}
       <Stack
         direction="row"
         sx={{

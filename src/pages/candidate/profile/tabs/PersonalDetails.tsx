@@ -16,6 +16,7 @@ import { motion } from "framer-motion";
 import AnimatedSectionCard from "../../../../components/common/AnimatedSectionCard";
 import SaveFooter from "../../../../layouts/SaveFooter";
 import AppFormField from "../../../../components/common/AppFormField";
+import dayjs from "dayjs";
 
 // Helper function to format incoming date string to YYYY-MM-DD for native <input type="date" />
 const formatDateForInput = (dateString?: string | null): string => {
@@ -308,6 +309,9 @@ const PersonalDetails = memo(
                   control={control}
                   label="Date of Birth"
                   type="date"
+                  openTo="year"
+                  minDate={dayjs().subtract(100, "year")}
+                  maxDate={dayjs()}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>

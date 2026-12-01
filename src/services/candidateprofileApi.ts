@@ -21,7 +21,27 @@ export interface PublishStatus {
   publishedAt: string | null;
 }
 
-export const profileApi = api.injectEndpoints({
+export interface ProfessionSetup {
+  profession: string | null;
+  /** null => user never chose (legacy profile) */
+  selectedSteps: string[] | null;
+}
+
+export interface SaveProfessionBody {
+  profession: string;
+  selectedSteps: string[];
+}
+
+const EMPTY_PROFESSION: ProfessionSetup = {
+  profession: null,
+  selectedSteps: null,
+};
+
+const enhancedApi = api.enhanceEndpoints({
+  addTagTypes: ["Profession"],
+});
+
+export const profileApi = enhancedApi.injectEndpoints({
   endpoints: (builder) => ({
     getProfile: builder.query<any, string>({
       query: (section) => ({
@@ -169,7 +189,32 @@ export const profileApi = api.injectEndpoints({
       }),
       invalidatesTags: ["Candidate"], // Invalidate tags so UI automatically refetches fresh profile details
     }),
+
+    // public live resume (no login)
+    getPublicResume: builder.query<Record<string, any>, string>({
+      query: (slug) => `/public/resume/${encodeURIComponent(slug)}`,
+      transformResponse: (res: { data: Record<string, any> }) => res.data,
+    }),
+
+    getProfession: builder.query<ProfessionSetup, void>({
+      query: () => "/candidate/profile/profession",
+      transformResponse: (res: { data?: ProfessionSetup }) =>
+        res?.data ?? EMPTY_PROFESSION,
+      providesTags: ["Profession"],
+    }),
+
+    saveProfession: builder.mutation<ProfessionSetup, SaveProfessionBody>({
+      query: (body) => ({
+        url: "/candidate/profile/profession",
+        method: "PUT",
+        body,
+      }),
+      transformResponse: (res: { data?: ProfessionSetup }) =>
+        res?.data ?? EMPTY_PROFESSION,
+      invalidatesTags: ["Profession", "Candidate"],
+    }),
   }),
+  overrideExisting: false,
 });
 
 export const {
@@ -187,4 +232,7 @@ export const {
   useBulkSaveProfileMutation,
   useGetPublishedUrlQuery,
   useUnpublishProfileMutation,
+  useGetProfessionQuery,
+  useSaveProfessionMutation,
+  useGetPublicResumeQuery,
 } = profileApi;

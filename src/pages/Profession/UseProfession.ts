@@ -1,60 +1,127 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useDispatch } from "react-redux";
+import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import {
+  buildSteps,
   getProfession,
   PROFESSION_STORAGE_KEY,
+  sanitizeSelection,
   type ProfessionId,
 } from "./ProfessionConfig";
+import {
+  profileApi,
+  useGetProfessionQuery,
+  useSaveProfessionMutation,
+  type ProfessionSetup,
+} from "../../services/candidateprofileApi";
 
-/** Storage key scoped to the logged-in user so accounts don't share a choice. */
-const userScope = (): string => {
+const scopeOf = (u: any): string =>
+  String(u?.id ?? u?.userId ?? u?._id ?? u?.email ?? "anon");
+
+const currentScope = (): string => {
   try {
-    const u = JSON.parse(localStorage.getItem("user") || "{}");
-    return String(u.id ?? u.userId ?? u._id ?? u.email ?? "anon");
+    return scopeOf(JSON.parse(localStorage.getItem("user") || "{}"));
   } catch {
     return "anon";
   }
 };
 
-const keyFor = (scope = userScope()) => `${PROFESSION_STORAGE_KEY}:${scope}`;
+const keyFor = (scope: string) => `${PROFESSION_STORAGE_KEY}:${scope}`;
 
-/** Call right after login/signup (before navigating). */
-export const syncProfessionFromUser = (userData: any) => {
-  const scope = String(
-    userData?.id ?? userData?.userId ?? userData?._id ?? userData?.email ?? "anon",
-  );
+const readCache = (scope = currentScope()): ProfessionSetup | null => {
   try {
-    if (getProfession(userData?.profession)) {
-      localStorage.setItem(keyFor(scope), userData.profession);
-    }
+    const raw = localStorage.getItem(keyFor(scope));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const profession = typeof parsed === "string" ? parsed : parsed?.profession;
+    if (!getProfession(profession)) return null;
+    return {
+      profession,
+      selectedSteps: Array.isArray(parsed?.selectedSteps)
+        ? parsed.selectedSteps
+        : null,
+    };
   } catch {
-    /* ignore */
+    try {
+      const v = localStorage.getItem(keyFor(scope));
+      return getProfession(v) ? { profession: v, selectedSteps: null } : null;
+    } catch {
+      return null;
+    }
   }
-  return Boolean(getProfession(readProfession(scope)));
 };
 
-const readProfession = (scope = userScope()): ProfessionId | null => {
+const writeCache = (setup: ProfessionSetup, scope = currentScope()) => {
   try {
-    const v = localStorage.getItem(keyFor(scope));
-    return getProfession(v) ? (v as ProfessionId) : null;
+    localStorage.setItem(keyFor(scope), JSON.stringify(setup));
   } catch {
-    return null;
+    /* storage unavailable - ignore */
   }
+};
+
+export const syncProfessionFromUser = (userData: any): boolean => {
+  const scope = scopeOf(userData);
+  if (getProfession(userData?.profession)) {
+    writeCache(
+      {
+        profession: userData.profession,
+        selectedSteps: Array.isArray(userData.selectedSteps)
+          ? userData.selectedSteps
+          : null,
+      },
+      scope,
+    );
+  }
+  return Boolean(getProfession(readCache(scope)?.profession));
 };
 
 export const useProfession = () => {
-  const [profession, setProfessionState] = useState<ProfessionId | null>(() =>
-    readProfession(),
+  const dispatch = useDispatch<ThunkDispatch<any, any, UnknownAction>>();
+  const { data, isLoading, isError } = useGetProfessionQuery();
+  const [saveMutation, { isLoading: isSaving }] = useSaveProfessionMutation();
+  const [cached] = useState(() => readCache());
+
+  const setup = data ?? cached;
+  const profession = (getProfession(setup?.profession)?.id ??
+    null) as ProfessionId | null;
+  const selectedSteps = setup?.selectedSteps ?? null;
+
+  useEffect(() => {
+    if (data?.profession) writeCache(data);
+  }, [data]);
+
+  const steps = useMemo(
+    () => buildSteps(profession, selectedSteps),
+    [profession, selectedSteps],
   );
 
-  const setProfession = useCallback((id: ProfessionId) => {
-    try {
-      localStorage.setItem(keyFor(), id);
-    } catch {
-      /* ignore */
-    }
-    setProfessionState(id);
-    // TODO: persist to backend, e.g. updateCandidateProfession({ profession: id })
-  }, []);
+  const saveSelection = useCallback(
+    async (id: ProfessionId, chosen: readonly string[]) => {
+      const payload = {
+        profession: id,
+        selectedSteps: sanitizeSelection(id, chosen),
+      };
+      const saved = await saveMutation(payload).unwrap();
+      writeCache(payload);
+      dispatch(
+        profileApi.util.updateQueryData(
+          "getProfession",
+          undefined,
+          () => payload,
+        ),
+      );
+      return saved;
+    },
+    [dispatch, saveMutation],
+  );
 
-  return { profession, setProfession };
+  return {
+    profession,
+    selectedSteps,
+    steps,
+    isLoading: isLoading && !cached,
+    isError: isError && !cached,
+    isSaving,
+    saveSelection,
+  };
 };

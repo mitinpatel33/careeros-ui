@@ -12,6 +12,7 @@ export const ROUTES = {
     DASHBOARD: "/candidate/dashboard",
     PROFILE: "/candidate/profile",
     PROFESSION: "/candidate/profession",
+    PROFESSION_STEP: "/candidate/profession/step",
     RESUME_BUILDER: "/candidate/resume-builder",
     RESUME_UPLOAD: "/candidate/resume-upload",
     RESUME_THEMES: "/candidate/resume-themes",

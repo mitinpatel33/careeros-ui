@@ -9,125 +9,12 @@ import {
   Typography,
   alpha,
 } from "@mui/material";
-import type { SvgIconComponent } from "@mui/icons-material";
-import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import NotesRoundedIcon from "@mui/icons-material/NotesRounded";
-import ContactMailRoundedIcon from "@mui/icons-material/ContactMailRounded";
-import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
-import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
-import WorkRoundedIcon from "@mui/icons-material/WorkRounded";
-import RocketLaunchRoundedIcon from "@mui/icons-material/RocketLaunchRounded";
-import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
-import EmojiEventsRoundedIcon from "@mui/icons-material/EmojiEventsRounded";
-import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
-import PaletteRoundedIcon from "@mui/icons-material/PaletteRounded";
-import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import type { StepMeta } from "../../Profession/ProfessionConfig";
 
-export type ProfileStepKey =
-  | "personal"
-  | "summary"
-  | "contact"
-  | "social"
-  | "skills"
-  | "educations"
-  | "experiences"
-  | "projects"
-  | "certificates"
-  | "achievements"
-  | "languages"
-  | "template"
-  | "settings";
 
-interface StepMeta {
-  key: ProfileStepKey;
-  title: string;
-  subtitle: string;
-  icon: SvgIconComponent;
-}
-
-/** Same order as `steps` in ProfilePage */
-const STEP_META: StepMeta[] = [
-  {
-    key: "personal",
-    title: "Personal",
-    subtitle: "Basic info",
-    icon: PersonRoundedIcon,
-  },
-  {
-    key: "summary",
-    title: "Summary",
-    subtitle: "Professional intro",
-    icon: NotesRoundedIcon,
-  },
-  {
-    key: "contact",
-    title: "Contact",
-    subtitle: "Email & address",
-    icon: ContactMailRoundedIcon,
-  },
-  {
-    key: "social",
-    title: "Social",
-    subtitle: "Online profiles",
-    icon: PublicRoundedIcon,
-  },
-  {
-    key: "skills",
-    title: "Skills",
-    subtitle: "Technical skills",
-    icon: BoltRoundedIcon,
-  },
-  {
-    key: "educations",
-    title: "Education",
-    subtitle: "Academic details",
-    icon: SchoolRoundedIcon,
-  },
-  {
-    key: "experiences",
-    title: "Experience",
-    subtitle: "Work history",
-    icon: WorkRoundedIcon,
-  },
-  {
-    key: "projects",
-    title: "Projects",
-    subtitle: "Portfolio & client work",
-    icon: RocketLaunchRoundedIcon,
-  },
-  {
-    key: "certificates",
-    title: "Certificates",
-    subtitle: "Courses & licences",
-    icon: WorkspacePremiumRoundedIcon,
-  },
-  {
-    key: "achievements",
-    title: "Achievements",
-    subtitle: "Awards & honours",
-    icon: EmojiEventsRoundedIcon,
-  },
-  {
-    key: "languages",
-    title: "Languages",
-    subtitle: "Spoken languages",
-    icon: TranslateRoundedIcon,
-  },
-  {
-    key: "template",
-    title: "Template",
-    subtitle: "Pick a resume design",
-    icon: PaletteRoundedIcon,
-  },
-  {
-    key: "settings",
-    title: "Settings",
-    subtitle: "Publish & visibility",
-    icon: TuneRoundedIcon,
-  },
-];
+/** Keys are data-driven now: they depend on the chosen profession and sections. */
+export type ProfileStepKey = string;
 
 const FONT = "'Plus Jakarta Sans', sans-serif";
 const theme = {
@@ -146,6 +33,8 @@ const theme = {
 };
 
 interface Props {
+  /** ordered steps for this user, from useProfession() */
+  steps: readonly StepMeta[];
   activeStep: ProfileStepKey;
   completion: number;
   fullName?: string;
@@ -174,6 +63,7 @@ const progressSx = {
 };
 
 const ProfileStepCards = ({
+  steps,
   activeStep,
   completion,
   fullName,
@@ -324,7 +214,7 @@ const ProfileStepCards = ({
             scrollbarColor: `${alpha(theme.iconColor, 0.3)} transparent`,
           }}
         >
-          {STEP_META.map((s, i) => {
+          {steps.map((s) => {
             const active = s.key === activeStep;
             const done = completedSteps.includes(s.key);
             const Icon = s.icon;
@@ -503,7 +393,7 @@ const ProfileStepCards = ({
             "&::-webkit-scrollbar": { display: "none" },
           }}
         >
-          {STEP_META.map((s, i) => {
+          {steps.map((s, i) => {
             const active = s.key === activeStep;
             const done = completedSteps.includes(s.key);
             const Icon = s.icon;

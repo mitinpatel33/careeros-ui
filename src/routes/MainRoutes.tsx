@@ -34,6 +34,7 @@ import TermsConditions from "../pages/terms-and-conditions/TermsConditions";
 import CompanyComingSoon from "../pages/company/comingsoon/CompanyComingSoon";
 import ProfessionGuard from "../pages/Profession/ProfessionGuard";
 import ProfessionSelectPage from "../pages/Profession/ProfessionSelectPage";
+import ProfessionStepsPage from "../pages/Profession/ProfessionStepsPage";
 
 const MainRoutes = () => {
   return useRoutes([
@@ -72,6 +73,7 @@ const MainRoutes = () => {
               children: [
                 { index: true, element: <Navigate to="profile" replace /> },
                 { path: "profession", element: <ProfessionSelectPage /> },   // ← must exist here
+                { path: "profession/step", element: <ProfessionStepsPage /> },   // ← must exist here
                 {
                   element: <ProfessionGuard />,
                   children: [

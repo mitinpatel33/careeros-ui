@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Box, Typography, Grid, Link, IconButton, Stack } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { motion } from "framer-motion";
@@ -11,6 +11,7 @@ import AuthCard from "../../components/common/AuthCard";
 import AppButton from "../../components/common/AppButton";
 import AppTextField from "../../components/common/AppTextField";
 import PasswordField from "../../components/common/PasswordField";
+import AppSnackbar from "../../components/common/AppSnackbar";
 import { useSignupMutation } from "../../services/authApi";
 import { useAppDispatch } from "../../hooks/useLogin";
 import { loginSuccess } from "../../store/auth/authSlice";
@@ -42,6 +43,21 @@ const unifiedRegisterSchema = z
 
 type UnifiedRegisterSchemaType = z.infer<typeof unifiedRegisterSchema>;
 
+// turns an RTK Query error into a message the user can act on
+const getErrorMessage = (error: any): string => {
+  if (error?.data?.message) return error.data.message; // sent by our API
+  if (error?.status === "FETCH_ERROR")
+    return "Cannot reach the server. Check your connection and try again.";
+  if (error?.status === "TIMEOUT_ERROR")
+    return "The server took too long to respond. Please try again.";
+
+  // PARSING_ERROR means the reply was not JSON; the HTTP code is in originalStatus
+  const status = error?.originalStatus ?? error?.status;
+  return typeof status === "number"
+    ? `Signup failed (error ${status}). Please try again later.`
+    : "Signup failed. Please try again.";
+};
+
 const lightTextFieldSx = {
   "& .MuiInputLabel-root": {
     color: "#64748b",
@@ -67,6 +83,7 @@ const RegisterPage = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const [signup, { isLoading }] = useSignupMutation();
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Determine current role cleanly from URL param
   const isCompany = roleType?.toLowerCase() === "company";
@@ -88,6 +105,7 @@ const RegisterPage = () => {
   // Keep form context synced with URL route changes
   useEffect(() => {
     clearErrors();
+    setErrorMessage("");
     if (isCompany) {
       setValue("role", "Company");
     } else {
@@ -100,6 +118,7 @@ const RegisterPage = () => {
   };
 
   const onSubmit = async (data: UnifiedRegisterSchemaType) => {
+    setErrorMessage("");
     try {
       const payload =
         data.role === "Company"
@@ -127,10 +146,11 @@ const RegisterPage = () => {
       dispatch(loginSuccess(response.data));
 
       navigate(
-        data.role === "Company" ? "/company/dashboard" : "/candidate/profile"
+        data.role === "Company" ? "/company/dashboard" : "/candidate/profile",
       );
     } catch (error) {
       console.error("Signup failed:", error);
+      setErrorMessage(getErrorMessage(error));
     }
   };
 
@@ -299,8 +319,8 @@ const RegisterPage = () => {
                       ? "Creating Company..."
                       : "Creating Account..."
                     : isCompany
-                    ? "Create Company Account"
-                    : "Create Account"}
+                      ? "Create Company Account"
+                      : "Create Account"}
                 </AppButton>
               </Stack>
             </form>
@@ -326,6 +346,13 @@ const RegisterPage = () => {
           </Stack>
         </AuthCard>
       </Box>
+
+      <AppSnackbar
+        successMessage=""
+        errorMessage={errorMessage}
+        onCloseSuccess={() => {}}
+        onCloseError={() => setErrorMessage("")}
+      />
     </Box>
   );
 };

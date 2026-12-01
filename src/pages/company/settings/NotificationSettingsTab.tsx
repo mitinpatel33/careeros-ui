@@ -39,7 +39,7 @@ const NotificationSettingsTab = () => {
     },
   });
 
-  const onSubmit = (data: NotificationSettingsType) => {
+  const onSubmit = () => {
     setMessage("Notification settings saved.");
   };
 

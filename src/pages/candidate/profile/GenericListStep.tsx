@@ -44,14 +44,14 @@ const GenericListStep = ({ step, items, onSave, ...nav }: Props) => {
         [items, step],
     );
 
-    const validateItem = (item: Item) => {
-        const missing = defs.find((f) => f.required && !String(item[f.name] ?? "").trim());
-        if (missing) return `${missing.label} is required.`;
-        if (item.startDate && item.endDate && item.endDate < item.startDate) {
-            return "End date cannot be before start date.";
-        }
-        return null;
-    };
+    // const validateItem = (item: Item) => {
+    //     const missing = defs.find((f) => f.required && !String(item[f.name] ?? "").trim());
+    //     if (missing) return `${missing.label} is required.`;
+    //     if (item.startDate && item.endDate && item.endDate < item.startDate) {
+    //         return "End date cannot be before start date.";
+    //     }
+    //     return null;
+    // };
 
     const [primary, ...rest] = defs;
 

@@ -34,7 +34,7 @@ const AccountSettingsTab = () => {
     },
   });
 
-  const onSubmit = (data: AccountSettingsType) => {
+  const onSubmit = () => {
     setMessage("Account settings saved.");
   };
 

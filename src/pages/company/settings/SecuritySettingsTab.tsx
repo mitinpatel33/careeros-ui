@@ -38,7 +38,7 @@ const SecuritySettingsTab = () => {
     },
   });
 
-  const onSubmit = (data: SecuritySettingsType) => {
+  const onSubmit = () => {
     setMessage("Security settings saved.");
 
     resetField("currentPassword");

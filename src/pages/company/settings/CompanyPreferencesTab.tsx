@@ -37,7 +37,7 @@ const CompanyPreferencesTab = () => {
     },
   });
 
-  const onSubmit = (data: CompanyPreferencesType) => {
+  const onSubmit = () => {
     setMessage("Company preferences saved.");
   };
 

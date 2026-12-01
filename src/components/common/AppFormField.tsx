@@ -11,6 +11,8 @@ import {
   RadioGroup,
   TextField,
 } from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import dayjs, { type Dayjs } from "dayjs";
 import type { ReactNode } from "react";
 import {
   Controller,
@@ -48,7 +50,12 @@ type Props<T extends FieldValues> = {
   onValueChange?: (value: unknown) => void;
   endAdornment?: ReactNode;
   selectProps?: object;
+  minDate?: Dayjs;
+  maxDate?: Dayjs;
+  openTo?: "year" | "month" | "day";
 };
+
+const DATE_FORMAT = "YYYY-MM-DD";
 
 const AppFormField = <T extends FieldValues>({
   name,
@@ -64,6 +71,9 @@ const AppFormField = <T extends FieldValues>({
   onValueChange,
   endAdornment,
   selectProps,
+  minDate,
+  maxDate,
+  openTo = "year",
 }: Props<T>) => {
   return (
     <Controller
@@ -77,6 +87,47 @@ const AppFormField = <T extends FieldValues>({
           field.onChange(value);
           onValueChange?.(value);
         };
+
+        // Dedicated branch for fast year/month/day selection without affecting other types
+        if (type === "date") {
+          const parsedValue: Dayjs | null =
+            typeof field.value === "string" && field.value.trim() !== ""
+              ? dayjs(field.value, DATE_FORMAT, true).isValid()
+                ? dayjs(field.value, DATE_FORMAT, true)
+                : dayjs(field.value).isValid()
+                  ? dayjs(field.value)
+                  : null
+              : null;
+
+          return (
+            <DatePicker
+              label={label}
+              value={parsedValue}
+              disabled={disabled}
+              minDate={minDate}
+              maxDate={maxDate}
+              openTo={openTo}
+              views={["year", "month", "day"]}
+              format={DATE_FORMAT}
+              onChange={(newValue: Dayjs | null) => {
+                if (!newValue || !newValue.isValid()) {
+                  handleChange("");
+                  return;
+                }
+                handleChange(newValue.format(DATE_FORMAT));
+              }}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  error,
+                  helperText,
+                  onBlur: field.onBlur,
+                  name: field.name,
+                },
+              }}
+            />
+          );
+        }
 
         if (type === "checkbox") {
           return (
@@ -141,9 +192,13 @@ const AppFormField = <T extends FieldValues>({
                 handleChange(val);
               }}
               renderInput={(params) => {
-                const defaultEndAdornment = (params.slotProps?.input as {
-                  endAdornment?: ReactNode;
-                } | undefined)?.endAdornment;
+                const defaultEndAdornment = (
+                  params.slotProps?.input as
+                    | {
+                        endAdornment?: ReactNode;
+                      }
+                    | undefined
+                )?.endAdornment;
 
                 return (
                   <TextField
@@ -188,7 +243,6 @@ const AppFormField = <T extends FieldValues>({
             helperText={helperText}
             disabled={disabled}
             slotProps={{
-              inputLabel: type === "date" ? { shrink: true } : undefined,
               input: endAdornment ? { endAdornment } : undefined,
               select: type === "select" ? selectProps : undefined,
             }}

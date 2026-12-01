@@ -32,6 +32,9 @@ import RoleRoute from "./RoleRoute";
 import PrivacyPolicy from "../pages/privacy-policy/PrivacyPolicy";
 import TermsConditions from "../pages/terms-and-conditions/TermsConditions";
 import CompanyComingSoon from "../pages/company/comingsoon/CompanyComingSoon";
+import ProfessionGuard from "../pages/Profession/ProfessionGuard";
+import ProfessionSelectPage from "../pages/Profession/ProfessionSelectPage";
+import ProfessionStepsPage from "../pages/Profession/ProfessionStepsPage";
 
 const MainRoutes = () => {
   return useRoutes([
@@ -69,9 +72,16 @@ const MainRoutes = () => {
               element: <MainLayout portal="candidate" />,
               children: [
                 { index: true, element: <Navigate to="profile" replace /> },
-                { path: "dashboard", element: <DashboardPage /> },
-                { path: "profile", element: <ProfilePage /> },
-                { path: "profile/view", element: <CandidateProfileView /> },
+                { path: "profession", element: <ProfessionSelectPage /> },   // ← must exist here
+                { path: "profession/step", element: <ProfessionStepsPage /> },   // ← must exist here
+                {
+                  element: <ProfessionGuard />,
+                  children: [
+                    { path: "dashboard", element: <DashboardPage /> },
+                    { path: "profile", element: <ProfilePage /> },
+                    { path: "profile/view", element: <CandidateProfileView /> },
+                  ],
+                },
               ],
             },
           ],
@@ -103,20 +113,6 @@ const MainRoutes = () => {
           ],
         },
 
-        // Admin Portal (Optional)
-        {
-          element: <RoleRoute allowedRoles={["Admin"]} />,
-          children: [
-            {
-              path: "admin",
-              element: <MainLayout portal="admin" />,
-              children: [
-                { index: true, element: <Navigate to="dashboard" replace /> },
-                // { path: "dashboard", element: <AdminDashboardPage /> },
-              ],
-            },
-          ],
-        },
       ],
     },
 

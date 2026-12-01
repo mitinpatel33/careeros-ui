@@ -8,6 +8,7 @@ import {
   Stack,
   Typography,
   Avatar,
+  Alert,
 } from "@mui/material";
 import {
   Edit,
@@ -20,41 +21,20 @@ import {
   WorkspacePremium,
   FolderSpecial,
   Person,
+  EmojiEvents,
 } from "@mui/icons-material";
 import { motion } from "framer-motion";
+import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useProfession } from "../../Profession/UseProfession";
+import { getProfession } from "../../Profession/ProfessionConfig";
+import { useLazyGetProfileSectionsQuery } from "../../../services/candidateprofileApi";
+import { normalizeResume } from "../../../components/templates/NewTemplate/resume";
+import { toResumeData } from "../../../utils/toResumeData";
+import Loader from "../../../components/common/Loader";
 
 const MotionBox = motion(Box);
 const MotionCard = motion(Card);
-
-const candidate = {
-  firstName: "Mitin",
-  lastName: "Patel",
-  jobTitle: "Full Stack Developer",
-  summary:
-    "Experienced Full Stack Developer specialized in React.js, Node.js, .NET Core, SQL Server, and modern web applications.",
-  email: "mitinpatel@gmail.com",
-  mobile: "+91 98765 43210",
-  city: "Surat",
-  state: "Gujarat",
-  skills: ["React.js", "Node.js", ".NET Core", "SQL Server", "MongoDB"],
-  educations: [
-    {
-      degree: "BCA",
-      university: "XYZ University",
-      year: "2021",
-    },
-  ],
-  experience: [
-    {
-      role: "Full Stack Developer",
-      company: "ABC Infotech",
-      duration: "2023 - Present",
-    },
-  ],
-  projects: ["Resume Builder", "CelestialVeils", "Job Portal"],
-  certificates: ["React Developer Certificate", ".NET Core API Certificate"],
-};
 
 const sectionAnimation = {
   hidden: { opacity: 0, y: 35 },
@@ -83,7 +63,7 @@ const InfoCard = ({
         border: "1px solid rgba(226,232,240,0.9)",
       }}
     >
-      <Stack direction="row" sx={{ alignItems: "center",  mb:2 }} spacing={1.5}>
+      <Stack direction="row" sx={{ alignItems: "center", mb: 2 }} spacing={1.5}>
         <Box
           sx={{
             width: 42,
@@ -110,8 +90,43 @@ const InfoCard = ({
   );
 };
 
+const Empty = () => <Typography color="text.secondary">Not added yet.</Typography>;
+
 export default function CandidateProfileView() {
   const navigate = useNavigate();
+  const { profession } = useProfession();
+  const professionTitle = getProfession(profession)?.title;
+
+  const [fetchSections, { data, isError }] = useLazyGetProfileSectionsQuery();
+  useEffect(() => {
+    fetchSections();
+  }, [fetchSections]);
+
+  // same mapping the resume uses, so this page and the resume never disagree
+  const candidate = useMemo(
+    () => (data?.data ? normalizeResume(toResumeData(data.data)) : null),
+    [data],
+  );
+
+  if (isError) {
+    return (
+      <Alert
+        severity="error"
+        sx={{ m: 3 }}
+        action={<Button color="inherit" onClick={() => fetchSections()}>Retry</Button>}
+      >
+        Could not load your profile.
+      </Alert>
+    );
+  }
+  if (!candidate) return <Loader messages={["Loading your profile…"]} />;
+
+  const contactOf = (kind: string) => candidate.contact.find((c) => c.kind === kind)?.label;
+  const contactRows = [
+    { value: contactOf("email"), icon: <Email fontSize="small" /> },
+    { value: contactOf("phone"), icon: <Phone fontSize="small" /> },
+    { value: contactOf("location"), icon: <LocationOn fontSize="small" /> },
+  ].filter((row) => row.value);
 
   return (
     <Box
@@ -176,6 +191,7 @@ export default function CandidateProfileView() {
                 transition={{ type: "spring", stiffness: 120 }}
               >
                 <Avatar
+                  src={candidate.photo}
                   sx={{
                     width: 100,
                     height: 100,
@@ -185,17 +201,17 @@ export default function CandidateProfileView() {
                     border: "3px solid rgba(255,255,255,0.45)",
                   }}
                 >
-                  MP
+                  {candidate.initials}
                 </Avatar>
               </motion.div>
 
               <Box sx={{ textAlign: { xs: "center", sm: "left" } }}>
                 <Typography sx={{ fontSize: { xs: 28, md: 42 }, fontWeight: 900 }}>
-                  {candidate.firstName} {candidate.lastName}
+                  {candidate.name}
                 </Typography>
 
                 <Typography sx={{ color: "rgba(255,255,255,0.75)", fontSize: 18 }}>
-                  {candidate.jobTitle}
+                  {candidate.role}
                 </Typography>
 
                 <Stack
@@ -203,8 +219,7 @@ export default function CandidateProfileView() {
                   spacing={1}
                   sx={{ flexWrap: "wrap", mt: 2, justifyContent: { xs: "center", sm: "flex-start" } }}
                 >
-                  <Chip label="Open to Work" color="success" />
-                  <Chip label="ATS Ready" color="primary" />
+                  {professionTitle && <Chip label={professionTitle} color="primary" />}
                 </Stack>
               </Box>
             </Stack>
@@ -248,53 +263,46 @@ export default function CandidateProfileView() {
             <Grid size={{ xs: 12, md: 6 }}>
               <InfoCard icon={<Person />} title="Personal Details">
                 <Typography sx={{ fontWeight: 700 }}>Full Name</Typography>
-                <Typography sx={{ mb: 2 }}>
-                  {candidate.firstName} {candidate.lastName}
-                </Typography>
+                <Typography sx={{ mb: 2 }}>{candidate.name}</Typography>
 
                 <Typography sx={{ fontWeight: 700 }}>Job Title</Typography>
-                <Typography>{candidate.jobTitle}</Typography>
+                <Typography>{candidate.role || "Not added yet."}</Typography>
               </InfoCard>
             </Grid>
 
             <Grid size={{ xs: 12, md: 6 }}>
               <InfoCard icon={<Email />} title="Contact Details">
                 <Stack spacing={1.5}>
-                  <Stack direction="row" spacing={1}>
-                    <Email fontSize="small" />
-                    <Typography>{candidate.email}</Typography>
-                  </Stack>
-
-                  <Stack direction="row" spacing={1}>
-                    <Phone fontSize="small" />
-                    <Typography>{candidate.mobile}</Typography>
-                  </Stack>
-
-                  <Stack direction="row" spacing={1}>
-                    <LocationOn fontSize="small" />
-                    <Typography>
-                      {candidate.city}, {candidate.state}
-                    </Typography>
-                  </Stack>
+                  {contactRows.map((row) => (
+                    <Stack key={row.value} direction="row" spacing={1}>
+                      {row.icon}
+                      <Typography sx={{ overflowWrap: "anywhere" }}>{row.value}</Typography>
+                    </Stack>
+                  ))}
+                  {!contactRows.length && <Empty />}
                 </Stack>
               </InfoCard>
             </Grid>
 
             <Grid size={{ xs: 12 }}>
               <InfoCard icon={<Psychology />} title="Professional Summary">
-                <Typography color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                  {candidate.summary}
-                </Typography>
+                {candidate.summary ? (
+                  <Typography color="text.secondary" sx={{ lineHeight: 1.8 }}>
+                    {candidate.summary}
+                  </Typography>
+                ) : (
+                  <Empty />
+                )}
               </InfoCard>
             </Grid>
 
             <Grid size={{ xs: 12, md: 6 }}>
               <InfoCard icon={<Psychology />} title="Skills">
                 <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
-                  {candidate.skills.map((skill) => (
+                  {candidate.skills.map((skill: any, index: any) => (
                     <Chip
-                      key={skill}
-                      label={skill}
+                      key={index}
+                      label={skill.name}
                       sx={{
                         fontWeight: 700,
                         borderRadius: 2,
@@ -303,52 +311,80 @@ export default function CandidateProfileView() {
                       }}
                     />
                   ))}
+                  {!candidate.skills.length && <Empty />}
                 </Stack>
               </InfoCard>
             </Grid>
 
             <Grid size={{ xs: 12, md: 6 }}>
               <InfoCard icon={<School />} title="Education">
-                {candidate.educations.map((edu, index) => (
-                  <Box key={index}>
-                    <Typography sx={{ fontWeight: 800 }}>{edu.degree}</Typography>
-                    <Typography sx={{ color: "text.secondary" }}>
-                      {edu.university} • {edu.year}
-                    </Typography>
-                  </Box>
-                ))}
+                <Stack spacing={1.5}>
+                  {candidate.education.map((edu: any, index: any) => (
+                    <Box key={index}>
+                      <Typography sx={{ fontWeight: 800 }}>{edu.degree}</Typography>
+                      <Typography sx={{ color: "text.secondary" }}>
+                        {[edu.school, edu.period].filter(Boolean).join(" • ")}
+                      </Typography>
+                    </Box>
+                  ))}
+                  {!candidate.education.length && <Empty />}
+                </Stack>
               </InfoCard>
             </Grid>
 
             <Grid size={{ xs: 12, md: 6 }}>
               <InfoCard icon={<Work />} title="Experience">
-                {candidate.experience.map((exp, index) => (
-                  <Box key={index}>
-                    <Typography sx={{ fontWeight: 800 }}>{exp.role}</Typography>
-                    <Typography sx={{ color: "text.secondary" }}>
-                      {exp.company} • {exp.duration}
-                    </Typography>
-                  </Box>
-                ))}
-              </InfoCard>
-            </Grid>
-
-            <Grid size={{ xs: 12, md: 6 }}>
-              <InfoCard icon={<FolderSpecial />} title="Projects">
-                <Stack spacing={1}>
-                  {candidate.projects.map((project) => (
-                    <Typography key={project}>🚀 {project}</Typography>
+                <Stack spacing={1.5}>
+                  {candidate.experience.map((exp: any, index: any) => (
+                    <Box key={index}>
+                      <Typography sx={{ fontWeight: 800 }}>{exp.role}</Typography>
+                      <Typography sx={{ color: "text.secondary" }}>
+                        {[exp.company, exp.period].filter(Boolean).join(" • ")}
+                      </Typography>
+                    </Box>
                   ))}
+                  {!candidate.experience.length && <Empty />}
                 </Stack>
               </InfoCard>
             </Grid>
 
+            {/* not every profession has projects or achievements: show only when filled */}
+            {candidate.projects.length > 0 && (
+              <Grid size={{ xs: 12, md: 6 }}>
+                <InfoCard icon={<FolderSpecial />} title="Projects">
+                  <Stack spacing={1}>
+                    {candidate.projects.map((project: any, index: any) => (
+                      <Typography key={index}>🚀 {project.name}</Typography>
+                    ))}
+                  </Stack>
+                </InfoCard>
+              </Grid>
+            )}
+
+            {candidate.achievements.length > 0 && (
+              <Grid size={{ xs: 12, md: 6 }}>
+                <InfoCard icon={<EmojiEvents />} title="Achievements">
+                  <Stack spacing={1}>
+                    {candidate.achievements.map((item: any, index: any) => (
+                      <Typography key={index}>{item.title}</Typography>
+                    ))}
+                  </Stack>
+                </InfoCard>
+              </Grid>
+            )}
+
             <Grid size={{ xs: 12 }}>
               <InfoCard icon={<WorkspacePremium />} title="Certificates">
                 <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
-                  {candidate.certificates.map((cert) => (
-                    <Chip key={cert} label={cert} variant="outlined" />
+                  {candidate.certs.map((cert: any, index: any) => (
+                    <Chip
+                      key={index}
+                      label={cert.name}
+                      variant="outlined"
+                      sx={{ height: "auto", py: 0.5, "& .MuiChip-label": { whiteSpace: "normal" } }}
+                    />
                   ))}
+                  {!candidate.certs.length && <Empty />}
                 </Stack>
               </InfoCard>
             </Grid>

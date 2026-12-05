@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://careeros-api-beta.vercel.app/api/:path*"
+      "destination": "https://careeros-api-22tq.vercel.app/api/:path*"
     },
     {
       "source": "/(.*)",

@@ -37,6 +37,7 @@ import ResumeUploadModal from "../resumeUpload/ResumeUploadModal";
 import { ChoicePage } from "../ChoicePage";
 import { useSubscription } from "../../../hooks/useSubscription";
 import type { PlanId } from "../../../types/plans";
+import { canUseTemplate } from "../../../components/templates/templateAccess";
 import Loader from "../../../components/common/Loader";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import { toResumeData } from "../../../utils/toResumeData";
@@ -374,22 +375,27 @@ const ProfilePage = () => {
   const handleTemplateSubmit = useCallback(
     async (values: { selectedTemplate: string }) => {
       const templateId = values.selectedTemplate;
-      setPickedTemplate(templateId);
-      localStorage.setItem("selected_resume_template", templateId);
-      setIsPreviewMode(true);
-      fetchSections();
       try {
-        // saved on the server so the published resume uses the same theme
+        // save first: the server rejects templates above the user's plan
         await updateSection({
           section: "settings",
           data: { templateId },
         }).unwrap();
-      } catch {
-        setSnackbar({
-          message: "Could not save the template",
-          severity: "error",
-        });
+      } catch (error: any) {
+        if (error?.data?.code === "PLAN_REQUIRED") {
+          setPricingFor(error.data.data.requiredPlan);
+        } else {
+          setSnackbar({
+            message: "Could not save the template",
+            severity: "error",
+          });
+        }
+        return;
       }
+      setPickedTemplate(templateId);
+      localStorage.setItem("selected_resume_template", templateId);
+      setIsPreviewMode(true);
+      fetchSections();
     },
     [fetchSections, updateSection],
   );
@@ -420,7 +426,11 @@ const ProfilePage = () => {
       return (
         <PricingStep
           user={{
-            name: candidate.fullName || "",
+            name:
+              candidate.fullName ||
+              [candidate.firstName, candidate.lastName]
+                .filter(Boolean)
+                .join(" "),
             email: candidate.email || "",
             phone: candidate.mobile || candidate.phone || "",
           }}
@@ -443,7 +453,8 @@ const ProfilePage = () => {
     }
 
     if (isGalleryStep) {
-      if (isPreviewMode) {
+      // an expired plan must not keep previewing a paid template
+      if (isPreviewMode && canUseTemplate(plan, selectedTemplate)) {
         if (isSectionsFetching) return <TabLoader />;
         return (
           <Box>

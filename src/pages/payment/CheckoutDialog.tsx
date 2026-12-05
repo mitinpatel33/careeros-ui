@@ -75,6 +75,7 @@ const CheckoutDialog = ({
     status === "creating" || status === "checkout" || status === "verifying";
   const success = status === "success";
   const failed = status === "failed";
+  const pending = status === "pending";
   const label =
     status === "creating"
       ? "Preparing secure checkout…"
@@ -227,7 +228,8 @@ const CheckoutDialog = ({
               >
                 <ErrorRoundedIcon fontSize="small" />
                 <Typography sx={{ fontSize: 13, fontFamily: glass.fontFamily }}>
-                  {error || "Payment failed. You have not been charged."}
+                  {error ||
+                    "Payment failed. If money was debited, check your plan before paying again."}
                 </Typography>
               </Stack>
             )}
@@ -240,7 +242,23 @@ const CheckoutDialog = ({
                   fontFamily: glass.fontFamily,
                 }}
               >
-                Payment window closed. No charge was made.
+                Payment window closed.
+              </Typography>
+            )}
+
+            {pending && (
+              <Typography
+                role="status"
+                sx={{
+                  fontSize: 13,
+                  color: "#92400e",
+                  bgcolor: "#fffbeb",
+                  p: 1.5,
+                  borderRadius: "12px",
+                  mb: 2,
+                }}
+              >
+                {error}
               </Typography>
             )}
 
@@ -250,7 +268,7 @@ const CheckoutDialog = ({
               fullWidth
               variant="contained"
               size="large"
-              disabled={busy}
+              disabled={busy || pending}
               onClick={onPay}
               startIcon={
                 busy ? (

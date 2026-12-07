@@ -37,17 +37,21 @@ const Row = ({
   value: string;
   bold?: boolean;
 }) => (
-  <Stack direction="row" sx={{ justifyContent: "space-between", py: 0.8 }}>
+  <Stack
+    direction="row"
+    sx={{ justifyContent: "space-between", alignItems: "center", py: 0.8 }}
+  >
     <Typography
-      sx={{ fontSize: 14, color: "#475569", fontFamily: glass.fontFamily }}
+      sx={{ fontSize: 14, color: glass.inkSoft, fontFamily: glass.fontFamily }}
     >
       {label}
     </Typography>
     <Typography
       sx={{
-        fontSize: bold ? 18 : 14,
+        fontSize: bold ? 22 : 14,
         fontWeight: bold ? 800 : 600,
-        color: "#0f172a",
+        letterSpacing: bold ? "-0.02em" : 0,
+        color: glass.ink,
         fontFamily: glass.fontFamily,
       }}
     >
@@ -93,34 +97,67 @@ const CheckoutDialog = ({
       slotProps={{
         paper: {
           sx: {
-            borderRadius: fullScreen ? 0 : "24px",
+            borderRadius: fullScreen ? 0 : "28px",
             overflow: "hidden",
             backdropFilter: glass.backdropFilter,
-            bgcolor: "rgba(255,255,255,.92)",
+            bgcolor: "rgba(255,255,255,.96)",
+            boxShadow: `0 30px 70px -15px ${t.glow}`,
           },
         },
       }}
     >
+      {/* header */}
       <Box
         sx={{
           background: t.gradient,
           color: "#fff",
           p: { xs: 2.5, sm: 3 },
           pt: { xs: "max(20px, env(safe-area-inset-top))", sm: 3 },
+          pb: { xs: 3.5, sm: 4 },
           position: "relative",
+          overflow: "hidden",
+          "&::after": {
+            content: '""',
+            position: "absolute",
+            right: -50,
+            top: -50,
+            width: 180,
+            height: 180,
+            borderRadius: "50%",
+            background: "rgba(255,255,255,.14)",
+          },
+          "&::before": {
+            content: '""',
+            position: "absolute",
+            right: 40,
+            bottom: -70,
+            width: 120,
+            height: 120,
+            borderRadius: "50%",
+            background: "rgba(255,255,255,.1)",
+          },
         }}
       >
         {!busy && (
           <IconButton
             onClick={onClose}
             aria-label="Close"
-            sx={{ position: "absolute", right: 8, top: 8, color: "#fff" }}
+            sx={{
+              position: "absolute",
+              right: 10,
+              top: 10,
+              color: "#fff",
+              zIndex: 1,
+              bgcolor: "rgba(255,255,255,.16)",
+              "&:hover": { bgcolor: "rgba(255,255,255,.28)" },
+            }}
           >
             <CloseRoundedIcon />
           </IconButton>
         )}
         <Typography
           sx={{
+            position: "relative",
             fontSize: 12,
             fontWeight: 700,
             letterSpacing: 1.4,
@@ -132,14 +169,25 @@ const CheckoutDialog = ({
           {success ? "Payment successful" : "Checkout"}
         </Typography>
         <Typography
-          sx={{ fontSize: 26, fontWeight: 800, fontFamily: glass.fontFamily }}
+          sx={{
+            position: "relative",
+            fontSize: 26,
+            fontWeight: 800,
+            letterSpacing: "-0.02em",
+            fontFamily: glass.fontFamily,
+          }}
         >
           Career OS {plan.name}
         </Typography>
       </Box>
 
+      {/* body – overlaps the header for a layered look */}
       <Box
         sx={{
+          position: "relative",
+          mt: -2,
+          borderRadius: "22px 22px 0 0",
+          bgcolor: "#fff",
           p: { xs: 2.5, sm: 3 },
           flex: 1,
           display: "flex",
@@ -157,21 +205,36 @@ const CheckoutDialog = ({
               justifyContent: "center",
             }}
           >
-            <CheckCircleRoundedIcon sx={{ fontSize: 72, color: "#16a34a" }} />
+            <Box
+              sx={{
+                width: 96,
+                height: 96,
+                borderRadius: "50%",
+                display: "grid",
+                placeItems: "center",
+                bgcolor: "#dcfce7",
+                boxShadow: "0 0 0 10px rgba(220,252,231,.55)",
+              }}
+            >
+              <CheckCircleRoundedIcon sx={{ fontSize: 64, color: "#16a34a" }} />
+            </Box>
             <Typography
               sx={{
-                fontSize: 20,
+                fontSize: 22,
                 fontWeight: 800,
-                color: "#0f172a",
+                color: glass.ink,
                 fontFamily: glass.fontFamily,
+                letterSpacing: "-0.02em",
+                mt: 1,
               }}
             >
               You&apos;re on {plan.name}!
             </Typography>
             <Typography
               sx={{
-                color: "#475569",
+                color: glass.inkSoft,
                 fontSize: 14,
+                lineHeight: 1.6,
                 fontFamily: glass.fontFamily,
               }}
             >
@@ -185,11 +248,13 @@ const CheckoutDialog = ({
               onClick={onClose}
               sx={{
                 mt: 1,
-                borderRadius: "12px",
+                borderRadius: "14px",
                 textTransform: "none",
-                fontWeight: 700,
-                px: 4,
+                fontWeight: 800,
+                px: 5,
+                py: 1.2,
                 background: t.gradient,
+                boxShadow: `0 10px 20px -6px ${t.glow}`,
               }}
             >
               Continue
@@ -197,14 +262,25 @@ const CheckoutDialog = ({
           </Stack>
         ) : (
           <>
-            <Box sx={{ bgcolor: t.soft, borderRadius: "16px", p: 2, mb: 2 }}>
+            <Box
+              sx={{
+                bgcolor: t.tint,
+                border: `1px solid ${t.soft}`,
+                borderRadius: "18px",
+                p: 2,
+                mb: 2,
+              }}
+            >
               <Row label="Plan" value={plan.name} />
               <Row
                 label="Billing"
                 value={billing === "yearly" ? "Yearly" : "Monthly"}
               />
               <Box
-                sx={{ borderTop: "1px dashed rgba(100,116,139,.4)", my: 0.8 }}
+                sx={{
+                  borderTop: `1px dashed ${glass.hairline}`,
+                  my: 0.8,
+                }}
               />
               <Row
                 label="Total (incl. taxes)"
@@ -219,9 +295,10 @@ const CheckoutDialog = ({
                 spacing={1}
                 sx={{
                   bgcolor: "#fef2f2",
+                  border: "1px solid #fecaca",
                   color: "#b91c1c",
                   p: 1.5,
-                  borderRadius: "12px",
+                  borderRadius: "14px",
                   mb: 2,
                   alignItems: "flex-start",
                 }}
@@ -237,7 +314,7 @@ const CheckoutDialog = ({
               <Typography
                 sx={{
                   fontSize: 13,
-                  color: "#64748b",
+                  color: glass.inkMuted,
                   mb: 2,
                   fontFamily: glass.fontFamily,
                 }}
@@ -253,9 +330,11 @@ const CheckoutDialog = ({
                   fontSize: 13,
                   color: "#92400e",
                   bgcolor: "#fffbeb",
+                  border: "1px solid #fde68a",
                   p: 1.5,
-                  borderRadius: "12px",
+                  borderRadius: "14px",
                   mb: 2,
+                  fontFamily: glass.fontFamily,
                 }}
               >
                 {error}
@@ -278,12 +357,13 @@ const CheckoutDialog = ({
                 )
               }
               sx={{
-                borderRadius: "14px",
+                borderRadius: "16px",
                 textTransform: "none",
                 fontWeight: 800,
-                py: 1.4,
+                py: 1.5,
                 background: t.gradient,
-                boxShadow: `0 8px 20px ${t.soft}`,
+                boxShadow: `0 12px 24px -8px ${t.glow}`,
+                "&:hover": { background: t.gradient, filter: "brightness(1.06)" },
               }}
             >
               {busy
@@ -295,7 +375,7 @@ const CheckoutDialog = ({
             <Typography
               sx={{
                 fontSize: 11.5,
-                color: "#64748b",
+                color: glass.inkMuted,
                 textAlign: "center",
                 mt: 1.5,
                 fontFamily: glass.fontFamily,

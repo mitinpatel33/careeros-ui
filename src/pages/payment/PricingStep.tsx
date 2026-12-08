@@ -71,13 +71,29 @@ const PricingStep = ({ user, highlight, onBack, onDone }: Props) => {
     const { sub, plan: current } = useSubscription();
     const [billing, setBilling] = useState<Billing>("monthly");
     const [selected, setSelected] = useState<Plan | null>(null);
-    const { pay, status, error, result, reset } = useRazorpay(user);
+    const {
+        pay,
+        status,
+        error,
+        result,
+        reset,
+        quote,
+        quoting,
+        quoteError,
+        fetchQuote,
+        recovered,
+    } = useRazorpay(user);
 
     const [picked, setPicked] = useState<PlanId>(highlight ?? "pro");
 
     useEffect(() => {
         if (highlight) setPicked(highlight);
     }, [highlight]);
+
+    const openCheckout = (p: Plan) => {
+        setSelected(p);
+        void fetchQuote(p.id, billing);
+    };
 
     const closeDialog = () => {
         const wasSuccess = status === "success";
@@ -172,6 +188,17 @@ const PricingStep = ({ user, highlight, onBack, onDone }: Props) => {
                 </Typography>
             </Stack>
 
+            {/* payment recovered after a reload */}
+            {recovered && (
+                <Typography
+                    role="status"
+                    align="center"
+                    sx={{ mb: 2, fontSize: 13, color: "#15803d", fontWeight: 700 }}
+                >
+                    Your earlier payment was confirmed and your plan is active.
+                </Typography>
+            )}
+
             {/* billing toggle */}
             <Stack sx={{ alignItems: "center", mb: { xs: 2.5, md: 3.5 } }}>
                 <ToggleButtonGroup
@@ -250,8 +277,10 @@ const PricingStep = ({ user, highlight, onBack, onDone }: Props) => {
                 >
                     {PLANS.map((p) => {
                         const t = TIER_THEME[p.id];
-                        const owned = TIER_RANK[current] >= TIER_RANK[p.id];
+                        const isFree = p.id === "free";
                         const isCurrent = current === p.id;
+                        const owned = isFree || TIER_RANK[current] > TIER_RANK[p.id]; // lower plans are "included"
+                        const canRenew = !isFree && isCurrent;
                         const emphasised = picked === p.id;
                         const badge =
                             highlight === p.id ? "Needed" : p.popular ? "Most popular" : null;
@@ -442,7 +471,7 @@ const PricingStep = ({ user, highlight, onBack, onDone }: Props) => {
                                         disabled={owned}
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            setSelected(p);
+                                            openCheckout(p);
                                         }}
                                         startIcon={
                                             owned ? (
@@ -470,11 +499,15 @@ const PricingStep = ({ user, highlight, onBack, onDone }: Props) => {
                                                 }),
                                         }}
                                     >
-                                        {isCurrent
-                                            ? "Current plan"
-                                            : owned
-                                                ? "Included"
-                                                : `Get ${p.name}`}
+                                        {isFree
+                                            ? isCurrent
+                                                ? "Current plan"
+                                                : "Included"
+                                            : canRenew
+                                                ? "Renew"
+                                                : owned
+                                                    ? "Included"
+                                                    : `Get ${p.name}`}
                                     </Button>
                                 </Box>
 
@@ -651,6 +684,9 @@ const PricingStep = ({ user, highlight, onBack, onDone }: Props) => {
                 status={status}
                 error={error}
                 expiresAt={result?.expiresAt}
+                quote={quote}
+                quoting={quoting}
+                quoteError={quoteError}
                 onPay={() => selected && void pay(selected.id, billing)}
                 onClose={closeDialog}
             />

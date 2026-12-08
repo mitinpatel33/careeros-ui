@@ -87,7 +87,7 @@ const ScaledResumePreview = memo(
             observer.disconnect();
           }
         },
-        { rootMargin: "250px" }
+        { rootMargin: "250px" },
       );
 
       observer.observe(el);
@@ -136,7 +136,7 @@ const ScaledResumePreview = memo(
         </Box>
       </Box>
     );
-  }
+  },
 );
 
 ScaledResumePreview.displayName = "ScaledResumePreview";
@@ -149,7 +149,8 @@ interface TemplateSelectionStepProps {
   selectedTemplate?: string;
   onSubmit: (values: { selectedTemplate: string }) => void;
   userPlan: PlanId;
-  onUpgrade: (requiredPlan: PlanId) => void;
+  /** Called when the user picks a locked template (or taps "Upgrade"). */
+  onUpgrade: (requiredPlan: PlanId, templateId: string) => void;
 }
 
 const TemplateSelectionStep = ({
@@ -161,16 +162,21 @@ const TemplateSelectionStep = ({
   onUpgrade,
 }: TemplateSelectionStepProps) => {
   const [selected, setSelected] = useState<string | undefined>(
-    initialSelected || DEFAULT_TEMPLATE_ID
+    initialSelected || DEFAULT_TEMPLATE_ID,
   );
   const [theme, setTheme] = useState<ThemeFilter>("All");
+
+  // the saved / pending template usually arrives after the first render
+  useEffect(() => {
+    if (initialSelected) setSelected(initialSelected);
+  }, [initialSelected]);
 
   const templates = useMemo(
     () =>
       theme === "All"
         ? VISIBLE_TEMPLATES
         : VISIBLE_TEMPLATES.filter((t) => t.theme === theme),
-    [theme]
+    [theme],
   );
 
   const selectedLocked = selected ? !canUseTemplate(userPlan, selected) : false;
@@ -179,14 +185,14 @@ const TemplateSelectionStep = ({
     if (canUseTemplate(userPlan, id)) {
       setSelected(id);
     } else {
-      onUpgrade(tierOf(id));
+      onUpgrade(tierOf(id), id);
     }
   };
 
   const handleSubmit = () => {
     if (!selected) return;
     if (selectedLocked) {
-      onUpgrade(tierOf(selected));
+      onUpgrade(tierOf(selected), selected);
       return;
     }
     onSubmit({ selectedTemplate: selected });
@@ -282,7 +288,7 @@ const TemplateSelectionStep = ({
                 }}
               />
             );
-          }
+          },
         )}
       </Stack>
 
@@ -337,7 +343,8 @@ const TemplateSelectionStep = ({
                         boxShadow: isSelected
                           ? "0 10px 25px rgba(37, 99, 235, 0.25)"
                           : "0 4px 12px rgba(0, 0, 0, 0.03)",
-                        transition: "border-color 0.2s ease, box-shadow 0.2s ease",
+                        transition:
+                          "border-color 0.2s ease, box-shadow 0.2s ease",
                       }}
                     >
                       <Box sx={{ opacity: locked ? 0.88 : 1 }}>

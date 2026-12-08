@@ -16,6 +16,7 @@ import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import { TIER_THEME, glass } from "./glass";
 import { formatINR, type Billing, type Plan } from "../../types/plans";
 import type { PayStatus } from "../../hooks/usePayment";
+import type { Quote } from "../../services/paymentsApi";
 
 interface Props {
   open: boolean;
@@ -26,6 +27,9 @@ interface Props {
   expiresAt?: string;
   onPay: () => void;
   onClose: () => void;
+  quote?: Quote;
+  quoting?: boolean;
+  quoteError?: string;
 }
 
 const Row = ({
@@ -60,6 +64,14 @@ const Row = ({
   </Stack>
 );
 
+const inr = (n: number) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(n);
+
 const CheckoutDialog = ({
   open,
   plan,
@@ -69,6 +81,9 @@ const CheckoutDialog = ({
   expiresAt,
   onPay,
   onClose,
+  quote,
+  quoting,
+  quoteError,
 }: Props) => {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
@@ -86,6 +101,9 @@ const CheckoutDialog = ({
       : status === "checkout"
         ? "Complete payment in the Razorpay window…"
         : "Confirming your payment…";
+
+  const amountLabel = quote ? inr(quote.total) : formatINR(plan.price[billing]);
+  const canPay = !!quote && !quoting;
 
   return (
     <Dialog
@@ -276,6 +294,15 @@ const CheckoutDialog = ({
                 label="Billing"
                 value={billing === "yearly" ? "Yearly" : "Monthly"}
               />
+              {quote && quote.credit > 0 && (
+                <>
+                  <Row label="Price" value={inr(quote.base)} />
+                  <Row
+                    label="Credit for unused days"
+                    value={`− ${inr(quote.credit)}`}
+                  />
+                </>
+              )}
               <Box
                 sx={{
                   borderTop: `1px dashed ${glass.hairline}`,
@@ -284,10 +311,42 @@ const CheckoutDialog = ({
               />
               <Row
                 label="Total (incl. taxes)"
-                value={formatINR(plan.price[billing])}
+                value={quoting ? "…" : quote ? inr(quote.total) : "—"}
                 bold
               />
             </Box>
+
+            {quote?.kind === "renew" && quote.expiresAt && (
+              <Typography
+                sx={{
+                  fontSize: 12.5,
+                  color: glass.inkMuted,
+                  mb: 2,
+                  fontFamily: glass.fontFamily,
+                }}
+              >
+                Adds time after your current expiry on{" "}
+                {new Date(quote.expiresAt).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+                .
+              </Typography>
+            )}
+            {quoteError && (
+              <Typography
+                role="alert"
+                sx={{
+                  fontSize: 13,
+                  color: "#b91c1c",
+                  mb: 2,
+                  fontFamily: glass.fontFamily,
+                }}
+              >
+                {quoteError}
+              </Typography>
+            )}
 
             {failed && (
               <Stack
@@ -347,7 +406,7 @@ const CheckoutDialog = ({
               fullWidth
               variant="contained"
               size="large"
-              disabled={busy || pending}
+              disabled={busy || pending || !canPay}
               onClick={onPay}
               startIcon={
                 busy ? (
@@ -363,14 +422,17 @@ const CheckoutDialog = ({
                 py: 1.5,
                 background: t.gradient,
                 boxShadow: `0 12px 24px -8px ${t.glow}`,
-                "&:hover": { background: t.gradient, filter: "brightness(1.06)" },
+                "&:hover": {
+                  background: t.gradient,
+                  filter: "brightness(1.06)",
+                },
               }}
             >
               {busy
                 ? label
                 : failed || status === "cancelled"
-                  ? `Retry · ${formatINR(plan.price[billing])}`
-                  : `Pay ${formatINR(plan.price[billing])}`}
+                  ? `Retry · ${amountLabel}`
+                  : `Pay ${amountLabel}`}
             </Button>
             <Typography
               sx={{

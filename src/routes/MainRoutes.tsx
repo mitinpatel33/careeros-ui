@@ -35,6 +35,8 @@ import CompanyComingSoon from "../pages/company/comingsoon/CompanyComingSoon";
 import ProfessionGuard from "../pages/Profession/ProfessionGuard";
 import ProfessionSelectPage from "../pages/Profession/ProfessionSelectPage";
 import ProfessionStepsPage from "../pages/Profession/ProfessionStepsPage";
+import { Suspense } from "react";
+import AiBuilderPage from "../pages/candidate/ai/AiBuilderPage";
 
 const MainRoutes = () => {
   return useRoutes([
@@ -73,13 +75,15 @@ const MainRoutes = () => {
               children: [
                 { index: true, element: <Navigate to="profile" replace /> },
                 { path: "profession", element: <ProfessionSelectPage /> },   // ← must exist here
-                { path: "profession/step", element: <ProfessionStepsPage /> },   // ← must exist here
+                { path: "profession/step", element: <ProfessionStepsPage /> }, 
+                { path: "ai", element: <Suspense fallback={null}><AiBuilderPage /></Suspense> },  // ← must exist here
                 {
                   element: <ProfessionGuard />,
                   children: [
                     { path: "dashboard", element: <DashboardPage /> },
                     { path: "profile", element: <ProfilePage /> },
                     { path: "profile/view", element: <CandidateProfileView /> },
+                    
                   ],
                 },
               ],

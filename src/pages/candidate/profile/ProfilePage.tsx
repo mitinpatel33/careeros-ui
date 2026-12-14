@@ -45,6 +45,7 @@ import type { StepMeta } from "../../Profession/ProfessionConfig";
 import GenericFormStep from "./GenericFormStep";
 import GenericListStep from "./GenericListStep";
 import { useProfession } from "../../Profession/UseProfession";
+import { AiModeSwitch, AiNudgeBanner } from "../ai/AiEntryPoints";
 
 const themeStyles = {
   titleColor: "#1d4ed8",
@@ -242,6 +243,10 @@ const ProfilePage = () => {
   const skipStepQuery = isHubView || isProfessionLoading;
 
   const { data: completionData } = useGetCompletionQuery();
+  const completionPercentage = Math.min(
+    100,
+    Math.max(0, Number(completionData?.data?.completionPercentage ?? 0)),
+  );
 
   // `currentData` (not `data`): never show the previous step's records while loading
   const {
@@ -587,6 +592,13 @@ const ProfilePage = () => {
         initial="hidden"
         animate="visible"
       >
+        {/* AI Nudge Banner */}
+        <motion.div variants={itemVariants}>
+          <Box sx={{ mb: { xs: 1, sm: 1.25, md: 1.5 } }}>
+            <AiNudgeBanner completion={completionPercentage} />
+          </Box>
+        </motion.div>
+
         {/* Page Top Header */}
         {!isHubView && (
           <motion.div variants={itemVariants}>
@@ -641,7 +653,11 @@ const ProfilePage = () => {
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" sx={{ gap: 1, flexShrink: 0 }}>
+                <Stack
+                  direction="row"
+                  sx={{ gap: 1, flexShrink: 0, alignItems: "center" }}
+                >
+                  <AiModeSwitch />
                   {profession && (
                     <Button
                       variant="outlined"
@@ -724,7 +740,7 @@ const ProfilePage = () => {
                 <ProfileStepCards
                   steps={steps}
                   activeStep={stepKey}
-                  completion={completionData?.data?.completionPercentage ?? 0}
+                  completion={completionPercentage}
                   fullName={candidate.fullName}
                   jobTitle={personalData?.data?.jobTitle}
                   photoURL={
@@ -766,7 +782,7 @@ const ProfilePage = () => {
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  style={{ width: "100%" }}
+                  style={{ width: "100%" } as React.CSSProperties}
                 >
                   {/* the form stays mounted while saving, so typed values are kept */}
                   <Box

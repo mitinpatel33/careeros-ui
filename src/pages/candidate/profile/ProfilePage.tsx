@@ -762,17 +762,13 @@ const ProfilePage = () => {
         height: fitScreen ? pageHeight : "auto",
         overflow: fitScreen ? "hidden" : undefined,
         overflowX: "hidden",
+        ...(fitScreen && { display: "flex", flexDirection: "column" }),
       }}
     >
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        style={
-          fitScreen
-            ? { height: "100%", display: "flex", flexDirection: "column" }
-            : undefined
-        }
       >
         {/* AI Nudge Banner */}
         <motion.div variants={itemVariants}>
@@ -943,29 +939,28 @@ const ProfilePage = () => {
                 },
               }}
             >
-              <motion.div
-                variants={itemVariants}
-                style={fitScreen ? { height: "100%" } : undefined}
-              >
-                <ProfileStepCards
-                  steps={steps}
-                  activeStep={stepKey}
-                  completion={completionPercentage}
-                  fullName={candidate.fullName}
-                  jobTitle={personalData?.data?.jobTitle}
-                  photoURL={
-                    personalData?.data?.photoUrl ||
-                    personalData?.data?.photoURL ||
-                    ""
-                  }
-                  onStepChange={(step) => {
-                    setPricingFor(null);
-                    setIsPreviewMode(false);
-                    setActiveStep(step);
-                  }}
-                  completedSteps={completionData?.data?.completedSteps ?? []}
-                />
-              </motion.div>
+              <Box sx={fitScreen ? { height: "100%" } : undefined}>
+                <motion.div variants={itemVariants}>
+                  <ProfileStepCards
+                    steps={steps}
+                    activeStep={stepKey}
+                    completion={completionPercentage}
+                    fullName={candidate.fullName}
+                    jobTitle={personalData?.data?.jobTitle}
+                    photoURL={
+                      personalData?.data?.photoUrl ||
+                      personalData?.data?.photoURL ||
+                      ""
+                    }
+                    onStepChange={(step) => {
+                      setPricingFor(null);
+                      setIsPreviewMode(false);
+                      setActiveStep(step);
+                    }}
+                    completedSteps={completionData?.data?.completedSteps ?? []}
+                  />
+                </motion.div>
+              </Box>
             </Grid>
 
             <Grid
@@ -994,7 +989,7 @@ const ProfilePage = () => {
                 )}
               </Box>
               <AnimatePresence mode="wait">
-                <motion.div
+                <Box
                   key={
                     stepKey +
                     (pricingFor
@@ -1003,44 +998,47 @@ const ProfilePage = () => {
                         ? "-preview"
                         : "-step")
                   }
-                  variants={stepTransitionVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  style={
+                  sx={
                     fitScreen
                       ? { width: "100%", flex: "1 1 0", minHeight: 0 }
                       : { width: "100%" }
                   }
                 >
-                  {/* scroll area: remounts per step, so each step starts at the top */}
-                  <Box
-                    sx={{
-                      height: { lg: "100%" },
-                      borderRadius: { lg: "18px" },
-                      ...(fitScreen && scrollAreaSx),
-                    }}
+                  <motion.div
+                    variants={stepTransitionVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
                   >
-                    {/* the form stays mounted while saving, so typed values are kept */}
+                    {/* scroll area: remounts per step, so each step starts at the top */}
                     <Box
-                      aria-busy={isSaving}
                       sx={{
-                        // short steps stretch to the sidebar height, long ones scroll
-                        minHeight: { lg: "100%" },
-                        display: "flex",
-                        flexDirection: "column",
-                        "& > *": { flex: "1 0 auto" },
-                        pointerEvents: isSaving ? "none" : "auto",
-                        opacity: isSaving ? 0.7 : 1,
-                        transition: "opacity 0.2s",
+                        height: { lg: "100%" },
+                        borderRadius: { lg: "18px" },
+                        ...(fitScreen && scrollAreaSx),
                       }}
                     >
-                      <Suspense fallback={<TabLoader />}>
-                        {renderActiveStep()}
-                      </Suspense>
+                      {/* the form stays mounted while saving, so typed values are kept */}
+                      <Box
+                        aria-busy={isSaving}
+                        sx={{
+                          // short steps stretch to the sidebar height, long ones scroll
+                          minHeight: { lg: "100%" },
+                          display: "flex",
+                          flexDirection: "column",
+                          "& > *": { flex: "1 0 auto" },
+                          pointerEvents: isSaving ? "none" : "auto",
+                          opacity: isSaving ? 0.7 : 1,
+                          transition: "opacity 0.2s",
+                        }}
+                      >
+                        <Suspense fallback={<TabLoader />}>
+                          {renderActiveStep()}
+                        </Suspense>
+                      </Box>
                     </Box>
-                  </Box>
-                </motion.div>
+                  </motion.div>
+                </Box>
               </AnimatePresence>
             </Grid>
           </Grid>

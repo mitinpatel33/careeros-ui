@@ -7,12 +7,17 @@ import {
   Paper,
   LinearProgress,
   alpha,
+  useMediaQuery,
+  ButtonBase,
+  Portal,
+  type Theme,
 } from "@mui/material";
 import {
   useMemo,
   useState,
   useCallback,
   useRef,
+  useLayoutEffect,
   lazy,
   Suspense,
   type ComponentType,
@@ -40,6 +45,8 @@ import type { PlanId } from "../../../types/plans";
 import { canUseTemplate } from "../../../components/templates/templateAccess";
 import Loader from "../../../components/common/Loader";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { toResumeData } from "../../../utils/toResumeData";
 import type { StepMeta } from "../../Profession/ProfessionConfig";
 import GenericFormStep from "./GenericFormStep";
@@ -60,6 +67,14 @@ const themeStyles = {
   glassFilter: "blur(18px) saturate(160%)",
   glassShadow:
     "0 8px 24px -6px rgba(37, 99, 235, 0.12), inset 0 1px 0 rgba(255,255,255,0.85)",
+};
+
+// same see-through blue glass as the app sidebar and header
+const surfaceStyles = {
+  bg: "rgba(235, 242, 255, 0.2)",
+  border: "1px solid rgba(147, 197, 253, 1.35)",
+  shadow: "0 8px 24px -8px rgba(37, 99, 235, 0.12)",
+  filter: "blur(12px) saturate(160%)",
 };
 
 const containerVariants: Variants = {
@@ -200,6 +215,153 @@ const LoadError = ({
 const EMPTY_LIST: unknown[] = []; // stable reference: lists don't reset on every render
 const DEFAULT_TEMPLATE = "crimson-header"; // same as DEFAULT_TEMPLATE_ID in the registry
 
+// Height left between the top of the page and the bottom of the window, so the
+// layout around this page has nothing to scroll.
+const useFillHeight = (enabled: boolean) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el) {
+      setHeight(undefined);
+      return;
+    }
+    const measure = () => {
+      let top = el.getBoundingClientRect().top;
+      let bottomGap = 0; // padding, border and margin of the layout wrappers
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const style = getComputedStyle(p);
+        top += p.scrollTop;
+        bottomGap +=
+          parseFloat(style.paddingBottom) +
+          parseFloat(style.borderBottomWidth) +
+          parseFloat(style.marginBottom);
+      }
+      // very short windows fall back to normal page scrolling
+      setHeight(
+        Math.max(360, Math.floor(window.innerHeight - top - bottomGap)),
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (el.parentElement) observer.observe(el.parentElement);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [enabled]);
+
+  return { ref, height };
+};
+
+// thin scrollbar for the form column
+const scrollAreaSx = {
+  overflowY: "auto",
+  overflowX: "hidden",
+  overscrollBehavior: "contain",
+  scrollbarWidth: "thin",
+  scrollbarColor: "rgba(59, 130, 246, 0.35) transparent",
+} as const;
+
+// Manual / AI switch, tucked into a tab on the right edge of the screen
+const AiModeDock = () => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Portal>
+      <Box
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        sx={{
+          position: "fixed",
+          right: 0,
+          top: "50%",
+          transform: "translateY(-50%)",
+          zIndex: (theme) => theme.zIndex.speedDial,
+          display: "flex",
+          alignItems: "center",
+          pointerEvents: "none", // only the tab and the open panel take clicks
+        }}
+      >
+        {/* stays mounted, so the switch keeps its own state */}
+        <Box
+          id="ai-mode-panel"
+          sx={{
+            mr: 1,
+            p: 1.5,
+            borderRadius: "18px",
+            background: "rgba(255, 255, 255, 0.85)",
+            backdropFilter: themeStyles.glassFilter,
+            WebkitBackdropFilter: themeStyles.glassFilter,
+            border: surfaceStyles.border,
+            boxShadow: "0 16px 40px -12px rgba(79, 70, 229, 0.45)",
+            opacity: open ? 1 : 0,
+            visibility: open ? "visible" : "hidden",
+            transform: open ? "translateX(0)" : "translateX(24px)",
+            pointerEvents: open ? "auto" : "none",
+            transition: "all 0.25s ease",
+          }}
+        >
+          <Typography
+            sx={{
+              mb: 1,
+              fontSize: 12.5,
+              fontWeight: 700,
+              color: themeStyles.titleColor,
+              fontFamily: "'Plus Jakarta Sans', sans-serif",
+            }}
+          >
+            How do you want to fill this?
+          </Typography>
+          <AiModeSwitch />
+        </Box>
+
+        <ButtonBase
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Choose Manual or AI mode"
+          aria-expanded={open}
+          aria-controls="ai-mode-panel"
+          sx={{
+            pointerEvents: "auto",
+            flexDirection: "column",
+            gap: 0.75,
+            width: 34,
+            py: 1.5,
+            color: "#ffffff",
+            borderRadius: "16px 0 0 16px",
+            background:
+              "linear-gradient(180deg, #7c3aed 0%, #2563eb 55%, #06b6d4 100%)",
+            boxShadow: "-6px 8px 22px -6px rgba(79, 70, 229, 0.55)",
+            transition: "width 0.2s ease",
+            "&:hover, &.Mui-focusVisible": { width: 42 },
+          }}
+        >
+          {open ? (
+            <CloseRoundedIcon sx={{ fontSize: 18 }} />
+          ) : (
+            <AutoAwesomeRoundedIcon sx={{ fontSize: 18 }} />
+          )}
+          <Box
+            component="span"
+            sx={{
+              writingMode: "vertical-rl",
+              transform: "rotate(180deg)",
+              fontSize: 11.5,
+              fontWeight: 800,
+              letterSpacing: "0.12em",
+              fontFamily: "'Plus Jakarta Sans', sans-serif",
+            }}
+          >
+            AI MODE
+          </Box>
+        </ButtonBase>
+      </Box>
+    </Portal>
+  );
+};
+
 const ProfilePage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -334,6 +496,12 @@ const ProfilePage = () => {
 
   const { plan } = useSubscription();
   const [pricingFor, setPricingFor] = useState<PlanId | null>(null);
+
+  // lg and up: the page fits the window, sidebar and form scroll on their own.
+  // Smaller screens keep the normal page scroll.
+  const isDesktop = useMediaQuery((theme: Theme) => theme.breakpoints.up("lg"));
+  const fitScreen = isDesktop && !isHubView && !isProfessionLoading;
+  const { ref: pageRef, height: pageHeight } = useFillHeight(fitScreen);
 
   const goNext = useCallback(() => {
     const next = steps[activeIndex + 1];
@@ -586,11 +754,25 @@ const ProfilePage = () => {
   };
 
   return (
-    <Box sx={{ width: "100%", minHeight: "100%", overflowX: "hidden" }}>
+    <Box
+      ref={pageRef}
+      sx={{
+        width: "100%",
+        minHeight: fitScreen ? 0 : "100%",
+        height: fitScreen ? pageHeight : "auto",
+        overflow: fitScreen ? "hidden" : undefined,
+        overflowX: "hidden",
+      }}
+    >
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="visible"
+        style={
+          fitScreen
+            ? { height: "100%", display: "flex", flexDirection: "column" }
+            : undefined
+        }
       >
         {/* AI Nudge Banner */}
         <motion.div variants={itemVariants}>
@@ -609,11 +791,11 @@ const ProfilePage = () => {
                 py: { xs: 1, sm: 1.25, md: 1.5 },
                 mb: { xs: 1, sm: 1.25, md: 1.5 },
                 borderRadius: { xs: "14px", md: "18px" },
-                background: themeStyles.glassBg,
-                backdropFilter: themeStyles.glassFilter,
-                WebkitBackdropFilter: themeStyles.glassFilter,
-                border: themeStyles.glassBorder,
-                boxShadow: themeStyles.glassShadow,
+                background: surfaceStyles.bg,
+                backdropFilter: surfaceStyles.filter,
+                WebkitBackdropFilter: surfaceStyles.filter,
+                border: surfaceStyles.border,
+                boxShadow: surfaceStyles.shadow,
               }}
             >
               <Stack
@@ -657,7 +839,6 @@ const ProfilePage = () => {
                   direction="row"
                   sx={{ gap: 1, flexShrink: 0, alignItems: "center" }}
                 >
-                  <AiModeSwitch />
                   {profession && (
                     <Button
                       variant="outlined"
@@ -734,9 +915,38 @@ const ProfilePage = () => {
         ) : (
           // Sidebar is a vertical rail only from lg up; below that it becomes a compact
           // header + swipeable step strip on top of the form (phones & tablets).
-          <Grid container spacing={{ xs: 1.5, sm: 2, lg: 3 }}>
-            <Grid size={{ xs: 12, lg: 3.5 }} sx={{ minWidth: 0 }}>
-              <motion.div variants={itemVariants}>
+          <Grid
+            container
+            spacing={{ xs: 1.5, sm: 2, lg: 3 }}
+            sx={{
+              flex: { lg: "1 1 0" },
+              minHeight: 0,
+              flexWrap: { lg: "nowrap" },
+            }}
+          >
+            <Grid
+              size={{ xs: 12, lg: 3.5 }}
+              sx={{
+                minWidth: 0,
+                minHeight: 0,
+                height: { lg: "100%" },
+                // sidebar card: own background, and as tall as the column
+                "& > div > *": {
+                  background: `${surfaceStyles.bg} !important`,
+                  backdropFilter: `${surfaceStyles.filter} !important`,
+                  WebkitBackdropFilter: `${surfaceStyles.filter} !important`,
+                  border: `${surfaceStyles.border} !important`,
+                  boxShadow: `${surfaceStyles.shadow} !important`,
+                  height: { lg: "100% !important" },
+                  maxHeight: { lg: "100% !important" },
+                  top: { lg: "0 !important" },
+                },
+              }}
+            >
+              <motion.div
+                variants={itemVariants}
+                style={fitScreen ? { height: "100%" } : undefined}
+              >
                 <ProfileStepCards
                   steps={steps}
                   activeStep={stepKey}
@@ -758,13 +968,28 @@ const ProfilePage = () => {
               </motion.div>
             </Grid>
 
-            <Grid size={{ xs: 12, lg: 8.5 }} sx={{ minWidth: 0 }}>
-              {/* fixed height so the form doesn't jump when the bar appears */}
-              <Box sx={{ height: 4, mb: 0.5 }}>
+            <Grid
+              size={{ xs: 12, lg: 8.5 }}
+              sx={{
+                minWidth: 0,
+                minHeight: 0,
+                height: { lg: "100%" },
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              {/* overlaid, so both columns start at the same height */}
+              <Box sx={{ position: "relative", height: 0, zIndex: 1 }}>
                 {isSaving && (
                   <LinearProgress
                     aria-label="Saving"
-                    sx={{ borderRadius: 2 }}
+                    sx={{
+                      position: "absolute",
+                      top: 0,
+                      left: 16,
+                      right: 16,
+                      borderRadius: 2,
+                    }}
                   />
                 )}
               </Box>
@@ -782,20 +1007,38 @@ const ProfilePage = () => {
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  style={{ width: "100%" } as React.CSSProperties}
+                  style={
+                    fitScreen
+                      ? { width: "100%", flex: "1 1 0", minHeight: 0 }
+                      : { width: "100%" }
+                  }
                 >
-                  {/* the form stays mounted while saving, so typed values are kept */}
+                  {/* scroll area: remounts per step, so each step starts at the top */}
                   <Box
-                    aria-busy={isSaving}
                     sx={{
-                      pointerEvents: isSaving ? "none" : "auto",
-                      opacity: isSaving ? 0.7 : 1,
-                      transition: "opacity 0.2s",
+                      height: { lg: "100%" },
+                      borderRadius: { lg: "18px" },
+                      ...(fitScreen && scrollAreaSx),
                     }}
                   >
-                    <Suspense fallback={<TabLoader />}>
-                      {renderActiveStep()}
-                    </Suspense>
+                    {/* the form stays mounted while saving, so typed values are kept */}
+                    <Box
+                      aria-busy={isSaving}
+                      sx={{
+                        // short steps stretch to the sidebar height, long ones scroll
+                        minHeight: { lg: "100%" },
+                        display: "flex",
+                        flexDirection: "column",
+                        "& > *": { flex: "1 0 auto" },
+                        pointerEvents: isSaving ? "none" : "auto",
+                        opacity: isSaving ? 0.7 : 1,
+                        transition: "opacity 0.2s",
+                      }}
+                    >
+                      <Suspense fallback={<TabLoader />}>
+                        {renderActiveStep()}
+                      </Suspense>
+                    </Box>
                   </Box>
                 </motion.div>
               </AnimatePresence>
@@ -803,6 +1046,8 @@ const ProfilePage = () => {
           </Grid>
         )}
       </motion.div>
+
+      {!isHubView && <AiModeDock />}
 
       {/* Resume Upload Modal */}
       <ResumeUploadModal

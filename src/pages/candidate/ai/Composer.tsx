@@ -9,13 +9,16 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
+import { motion } from "framer-motion";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import SkipNextRoundedIcon from "@mui/icons-material/SkipNextRounded";
 import { glass } from "../../payment/glass";
 import { AI_GRADIENT } from "./aiUtils";
+import { AI_FLOW, flow, noMotion } from "./aiMotion";
 import type { AiAction, AiTurn } from "../../../types/aiBuilder";
 
 interface Props {
@@ -33,6 +36,8 @@ const Composer = ({ turn, disabled, onSend, onAction }: Props) => {
   const [value, setValue] = useState("");
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
+  // no auto-focus on phones and tablets: the keyboard would cover the question
+  const touch = useMediaQuery("(pointer: coarse)", { noSsr: true });
 
   const isMulti = input.kind === "multi";
   const hasText = input.kind !== "none" && (input.kind !== "choice" || !!input.allowText);
@@ -102,80 +107,103 @@ const Composer = ({ turn, disabled, onSend, onAction }: Props) => {
           role="group"
           aria-label="Suggested answers"
         >
-          {input.chips.map((c) => {
+          {input.chips.map((c, i) => {
             const active = isMulti && activeTokens.has(c.label.toLowerCase());
             const primary = input.kind === "choice" && !input.allowText;
             return (
-              <Chip
+              <motion.div
                 key={c.value}
-                label={c.label}
-                disabled={disabled}
-                onClick={() => (isMulti ? toggleToken(c.label) : onSend(c.value, c.label))}
-                sx={{
-                  fontFamily: glass.fontFamily,
-                  fontWeight: 700,
-                  fontSize: primary ? 14 : 13,
-                  height: primary ? 40 : 32,
-                  borderRadius: "20px",
-                  color: active ? "#fff" : primary ? "#fff" : "#3730a3",
-                  background: active || primary ? AI_GRADIENT : "rgba(238,242,255,.9)",
-                  border: "1px solid rgba(165,180,252,.8)",
-                  "&:hover": { filter: "brightness(1.05)", background: active || primary ? AI_GRADIENT : "rgba(224,231,255,1)" },
-                }}
-              />
+                style={{ flex: "none", maxWidth: "100%" }}
+                initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: Math.min(i * 0.05, 0.5) }}
+              >
+                <Chip
+                  label={c.label}
+                  disabled={disabled}
+                  onClick={() => (isMulti ? toggleToken(c.label) : onSend(c.value, c.label))}
+                  sx={{
+                    fontFamily: glass.fontFamily,
+                    fontWeight: 700,
+                    fontSize: primary ? 14 : 13,
+                    height: primary ? 40 : 32,
+                    borderRadius: "20px",
+                    color: active ? "#fff" : primary ? "#fff" : "#3730a3",
+                    background: active || primary ? AI_GRADIENT : "rgba(238,242,255,.9)",
+                    border: "1px solid rgba(165,180,252,.8)",
+                    "&:hover": { filter: "brightness(1.05)", background: active || primary ? AI_GRADIENT : "rgba(224,231,255,1)" },
+                  }}
+                />
+              </motion.div>
             );
           })}
         </Stack>
       )}
 
-      {/* text field */}
+      {/* text field: one rounded bar with a moving gradient edge */}
       {hasText && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: "flex-end" }}>
-          <TextField
-            inputRef={fieldRef}
-            autoFocus
-            fullWidth
-            multiline={multiline}
-            minRows={multiline ? 2 : 1}
-            maxRows={6}
-            value={value}
-            disabled={disabled}
-            onChange={(e) => setValue(e.target.value.slice(0, input.maxLength ?? 1000))}
-            onKeyDown={onKey}
-            placeholder={input.placeholder || "Type your answer…"}
-            slotProps={{
-              htmlInput: {
-                inputMode: input.inputType === "tel" ? "tel" : input.inputType === "url" ? "url" : input.inputType === "number" ? "numeric" : "text",
-                "aria-label": input.placeholder || "Your answer",
-                maxLength: input.maxLength,
-              },
-            }}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                borderRadius: "16px",
-                bgcolor: "rgba(255,255,255,.95)",
-                fontFamily: glass.fontFamily,
-                fontSize: 15,
-              },
-            }}
-          />
-          <IconButton
-            aria-label="Send"
-            onClick={submit}
-            disabled={disabled || !value.trim()}
-            sx={{
-              width: 48,
-              height: 48,
-              color: "#fff",
-              background: AI_GRADIENT,
-              boxShadow: "0 8px 18px -6px rgba(79,70,229,.55)",
-              "&:hover": { background: AI_GRADIENT, filter: "brightness(1.06)" },
-              "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8", boxShadow: "none" },
-            }}
-          >
-            <SendRoundedIcon />
-          </IconButton>
-        </Stack>
+        <Box
+          sx={{
+            p: "2px",
+            borderRadius: "28px",
+            background: AI_FLOW,
+            backgroundSize: "300% 100%",
+            animation: `${flow} ${disabled ? "1.5s" : "6s"} linear infinite`,
+            boxShadow: "0 8px 24px -12px rgba(99,102,241,.6)",
+            transition: "box-shadow .25s ease",
+            "&:focus-within": { boxShadow: "0 0 0 4px rgba(139,92,246,.18), 0 10px 30px -10px rgba(99,102,241,.7)" },
+            ...noMotion,
+          }}
+        >
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: "flex-end", bgcolor: "#fff", borderRadius: "26px", p: 0.5, pl: 1 }}>
+            <TextField
+              inputRef={fieldRef}
+              autoFocus={!touch}
+              fullWidth
+              multiline={multiline}
+              minRows={1}
+              maxRows={5}
+              value={value}
+              disabled={disabled}
+              onChange={(e) => setValue(e.target.value.slice(0, input.maxLength ?? 1000))}
+              onKeyDown={onKey}
+              placeholder={input.placeholder || "Type your answer…"}
+              slotProps={{
+                htmlInput: {
+                  inputMode: input.inputType === "tel" ? "tel" : input.inputType === "url" ? "url" : input.inputType === "number" ? "numeric" : "text",
+                  "aria-label": input.placeholder || "Your answer",
+                  maxLength: input.maxLength,
+                },
+              }}
+              sx={{
+                alignSelf: "center",
+                // 16px stops iOS from zooming in on focus
+                "& .MuiOutlinedInput-root": { fontFamily: glass.fontFamily, fontSize: { xs: 16, md: 15 }, px: 0.75, py: multiline ? 1 : 0 },
+                "& .MuiOutlinedInput-input": { py: 1.25 },
+                "& .MuiInputBase-inputMultiline": { py: 0.25 },
+                "& fieldset": { border: "none" },
+              }}
+            />
+            <IconButton
+              aria-label="Send"
+              onClick={submit}
+              disabled={disabled || !value.trim()}
+              sx={{
+                width: 44,
+                height: 44,
+                flexShrink: 0,
+                color: "#fff",
+                background: AI_GRADIENT,
+                transition: "transform .2s ease",
+                transform: value.trim() ? "scale(1) rotate(-20deg)" : "scale(.9)",
+                "&:hover": { background: AI_GRADIENT, filter: "brightness(1.08)" },
+                "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8" },
+              }}
+            >
+              <SendRoundedIcon fontSize="small" />
+            </IconButton>
+          </Stack>
+        </Box>
       )}
 
       {/* footer: back / skip / menu */}
@@ -194,7 +222,7 @@ const Composer = ({ turn, disabled, onSend, onAction }: Props) => {
             )}
           </Stack>
           <Stack direction="row" sx={{ alignItems: "center" }}>
-            {input.example && !hasText ? null : (
+            {(input.example && !hasText) || touch ? null : (
               <Typography sx={{ fontSize: 11.5, color: glass.inkMuted, mr: 0.5, display: { xs: "none", sm: "block" } }}>
                 Enter to send{multiline ? " · Shift+Enter for new line" : ""}
               </Typography>

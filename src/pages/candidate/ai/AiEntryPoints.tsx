@@ -7,6 +7,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useGetAiSessionQuery } from "../../../services/aiBuilderApi";
 import { glass } from "../../payment/glass";
 import { AI_GRADIENT } from "./aiUtils";
+import AiOrb from "./AiOrb";
+import { AI_FLOW, flow, noMotion, twinkle } from "./aiMotion";
 
 export const AI_PATH = "/candidate/ai";
 export const MANUAL_PATH = "/candidate/profile";
@@ -40,7 +42,7 @@ export const AiModeSwitch = () => {
           "&.Mui-selected, &.Mui-selected:hover": { color: "#fff", background: AI_GRADIENT },
         }}
       >
-        <AutoAwesomeRoundedIcon fontSize="small" /> AI
+        <AutoAwesomeRoundedIcon fontSize="small" sx={{ animation: `${twinkle} 2.8s ease-in-out infinite`, ...noMotion }} /> AI
       </ToggleButton>
     </ToggleButtonGroup>
   );
@@ -76,13 +78,20 @@ export const AiLauncher = () => {
         color: "#fff",
         fontWeight: 800,
         textTransform: "none",
-        background: AI_GRADIENT,
+        background: AI_FLOW,
+        backgroundSize: "300% 100%",
+        animation: `${flow} 7s linear infinite`,
         boxShadow: "0 16px 32px -10px rgba(79,70,229,.6)",
-        "&:hover": { background: AI_GRADIENT, filter: "brightness(1.07)" },
+        "&:hover": { background: AI_FLOW, backgroundSize: "300% 100%", filter: "brightness(1.07)" },
+        // phones: a round icon button, so it covers less of the page
+        minWidth: { xs: 56, sm: 48 },
+        height: { xs: 56, sm: 48 },
+        borderRadius: "999px",
+        ...noMotion,
       }}
     >
-      <AutoAwesomeRoundedIcon sx={{ mr: 1 }} />
-      Build with AI
+      <AutoAwesomeRoundedIcon sx={{ mr: { xs: 0, sm: 1 }, animation: `${twinkle} 2.8s ease-in-out infinite`, ...noMotion }} />
+      <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Build with AI</Box>
     </Fab>
   );
 };
@@ -129,9 +138,7 @@ export const AiNudgeBanner = ({ completion }: { completion?: number }) => {
         fontFamily: glass.fontFamily,
       }}
     >
-      <Box sx={{ width: 40, height: 40, borderRadius: "12px", display: "grid", placeItems: "center", color: "#fff", background: AI_GRADIENT, flexShrink: 0 }}>
-        <AutoAwesomeRoundedIcon />
-      </Box>
+      <AiOrb size={40} />
       <Box sx={{ flex: 1 }}>
         <Typography sx={{ fontWeight: 800, color: "#1e1b4b" }}>
           {unfinished ? "Pick up where you left off" : "Let AI build your resume in minutes"}

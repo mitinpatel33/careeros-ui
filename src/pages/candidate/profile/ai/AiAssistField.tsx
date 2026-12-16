@@ -13,6 +13,7 @@ import {
   Collapse,
   Alert,
 } from "@mui/material";
+import { keyframes } from "@mui/material/styles";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import ShortTextRoundedIcon from "@mui/icons-material/ShortTextRounded";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
@@ -26,6 +27,9 @@ import {
   type Path,
 } from "react-hook-form";
 import AppTextField from "../../../../components/common/AppTextField";
+
+const aiFlow = keyframes`from { background-position: 0% 50%; } to { background-position: 300% 50%; }`;
+const aiTwinkle = keyframes`0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.2) rotate(15deg); }`;
 
 interface ToneOption {
   label: string;
@@ -263,18 +267,14 @@ function AiAssistField<T extends FieldValues>({
               onClick={openMenu}
               disabled={loading}
               sx={{
-                background: (theme) =>
-                  `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                background: "linear-gradient(90deg,#4f46e5,#8b5cf6,#d946ef,#06b6d4,#4f46e5)",
+                backgroundSize: "300% 100%",
                 color: "common.white",
-                boxShadow: 2,
-                "&:hover": {
-                  background: (theme) =>
-                    `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`,
-                },
-                "&.Mui-disabled": {
-                  background: (theme) =>
-                    theme.palette.action.disabledBackground,
-                },
+                boxShadow: "0 4px 14px -4px rgba(139,92,246,.7)",
+                animation: `${aiFlow} ${loading ? "1.2s" : "6s"} linear infinite`,
+                "& svg": { animation: loading ? "none" : `${aiTwinkle} 2.8s ease-in-out infinite` },
+                "&.Mui-disabled": { color: "common.white" },
+                "@media (prefers-reduced-motion: reduce)": { animation: "none", "& svg": { animation: "none" } },
               }}
             >
               {loading ? (

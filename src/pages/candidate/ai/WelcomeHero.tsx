@@ -1,11 +1,12 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { motion } from "framer-motion";
-import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import QuizRoundedIcon from "@mui/icons-material/QuizRounded";
 import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
 import RocketLaunchRoundedIcon from "@mui/icons-material/RocketLaunchRounded";
 import { glass } from "../../payment/glass";
 import { AI_GRADIENT } from "./aiUtils";
+import AiOrb from "./AiOrb";
+import { flowText } from "./aiMotion";
 import type { AiTurn } from "../../../types/aiBuilder";
 
 const FEATURES = [
@@ -17,26 +18,14 @@ const FEATURES = [
 interface Props { turn: AiTurn; busy: boolean; onStart: (mode: "fresh" | "continue") => void }
 
 const WelcomeHero = ({ turn, busy, onStart }: Props) => (
-  <Box sx={{ textAlign: "center", py: { xs: 2, md: 4 }, px: { xs: 0.5, sm: 2 } }}>
+  <Box sx={{ position: "relative", my: "auto", textAlign: "center", py: { xs: 3, md: 4 }, px: { xs: 1.5, sm: 3 } }}>
     <motion.div
-      animate={{ scale: [1, 1.06, 1] }}
-      transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+      initial={{ scale: 0.4, opacity: 0, rotate: -90 }}
+      animate={{ scale: 1, opacity: 1, rotate: 0 }}
+      transition={{ type: "spring", stiffness: 120, damping: 12 }}
       style={{ display: "inline-block" }}
     >
-      <Box
-        sx={{
-          width: 84,
-          height: 84,
-          borderRadius: "50%",
-          display: "grid",
-          placeItems: "center",
-          color: "#fff",
-          background: AI_GRADIENT,
-          boxShadow: "0 0 0 12px rgba(99,102,241,.12), 0 20px 40px -10px rgba(79,70,229,.55)",
-        }}
-      >
-        <AutoAwesomeRoundedIcon sx={{ fontSize: 44 }} />
-      </Box>
+      <AiOrb size={76} />
     </motion.div>
 
     <Typography
@@ -47,9 +36,7 @@ const WelcomeHero = ({ turn, busy, onStart }: Props) => (
         fontFamily: glass.fontFamily,
         fontSize: { xs: 26, md: 34 },
         letterSpacing: "-0.02em",
-        background: "linear-gradient(135deg,#1e3a8a 0%,#4f46e5 60%,#06b6d4 100%)",
-        WebkitBackgroundClip: "text",
-        WebkitTextFillColor: "transparent",
+        ...flowText,
       }}
     >
       {turn.user?.firstName ? `Hi ${turn.user.firstName}, ` : "Hi, "}I&apos;m Career-OS AI
@@ -86,9 +73,16 @@ const WelcomeHero = ({ turn, busy, onStart }: Props) => (
     </Stack>
 
     <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ mt: 4, textAlign: "left" }}>
-      {FEATURES.map((f) => (
-        <Stack
+      {FEATURES.map((f, i) => (
+        <motion.div
           key={f.title}
+          style={{ flex: 1, display: "flex" }}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 + i * 0.12 }}
+          whileHover={{ y: -4 }}
+        >
+        <Stack
           direction="row"
           spacing={1.5}
           sx={{ flex: 1, p: 1.75, borderRadius: "18px", bgcolor: "rgba(255,255,255,.75)", border: glass.border, alignItems: "flex-start" }}
@@ -101,6 +95,7 @@ const WelcomeHero = ({ turn, busy, onStart }: Props) => (
             <Typography sx={{ fontSize: 13, color: glass.inkMuted, lineHeight: 1.45 }}>{f.text}</Typography>
           </Box>
         </Stack>
+        </motion.div>
       ))}
     </Stack>
   </Box>

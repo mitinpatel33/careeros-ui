@@ -9,7 +9,7 @@ import {
 import type { AiMessage, AiTurn, SendPayload } from "../../../types/aiBuilder";
 import { apiErr } from "./aiUtils";
 
-export interface ChatItem { id: string; role: "ai" | "user"; type: string; text: string }
+export interface ChatItem { id: string; role: "ai" | "user"; type: string; text: string; animate?: boolean }
 export interface Failure { message: string; retry: () => void }
 
 let counter = 0;
@@ -76,7 +76,7 @@ export function useAiBuilder() {
     for (let i = 0; i < msgs.length; i += 1) {
       if (!fast) await sleep(i === 0 ? 300 : Math.min(650, 200 + msgs[i].text.length * 6));
       if (run.current !== id) return;
-      setLog((l) => [...l, toItem(msgs[i])]);
+      setLog((l) => [...l, { ...toItem(msgs[i]), animate: true }]);
     }
     if (run.current !== id) return;
     setTyping(false);

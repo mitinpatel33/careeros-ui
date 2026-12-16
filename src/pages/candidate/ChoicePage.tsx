@@ -114,7 +114,6 @@ const ChoicePage: React.FC<ChoicePageProps> = ({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        style={{ width: "100%" }}
       >
         <Box
           sx={{
@@ -203,137 +202,136 @@ const ChoicePage: React.FC<ChoicePageProps> = ({
                 size={{ xs: 12, md: 6 }}
                 sx={{ display: "flex" }}
               >
-                <motion.div
-                  whileHover={{ y: -4 }}
-                  whileTap={{ scale: 0.985 }}
-                  transition={{ type: "spring", stiffness: 350, damping: 24 }}
-                  style={{ width: "100%", display: "flex" }}
-                >
-                  <Card
-                    elevation={0}
-                    sx={{
-                      flex: 1,
-                      display: "flex",
-                      borderRadius: "20px",
-                      background: o.cardBg,
-                      backdropFilter: "blur(10px)",
-                      WebkitBackdropFilter: "blur(10px)",
-                      border: o.idleBorder,
-                      boxShadow: o.idleShadow,
-                      textAlign: "left",
-                      transition: "border-color .2s, box-shadow .2s",
-                      "&:hover": {
-                        borderColor: o.hoverBorder,
-                        boxShadow: o.hoverShadow,
-                      },
-                      "&:hover .cta-arrow": { transform: "translateX(3px)" },
-                    }}
+                <Box sx={{ width: "100%", display: "flex" }}>
+                  <motion.div
+                    whileHover={{ y: -4 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={{ type: "spring", stiffness: 350, damping: 24 }}
                   >
-                    <CardActionArea
-                      onClick={o.onClick}
+                    <Card
+                      elevation={0}
                       sx={{
                         flex: 1,
                         display: "flex",
-                        flexDirection: "column",
-                        alignItems: "stretch",
-                        justifyContent: "flex-start",
-                        // icon left + text on tablets/desktop keeps cards compact
-                        p: { xs: 2, sm: 2.5, md: 3 },
+                        borderRadius: "20px",
+                        background: o.cardBg,
+                        backdropFilter: "blur(10px)",
+                        WebkitBackdropFilter: "blur(10px)",
+                        border: o.idleBorder,
+                        boxShadow: o.idleShadow,
+                        textAlign: "left",
+                        transition: "border-color .2s, box-shadow .2s",
+                        "&:hover": {
+                          borderColor: o.hoverBorder,
+                          boxShadow: o.hoverShadow,
+                        },
+                        "&:hover .cta-arrow": { transform: "translateX(3px)" },
                       }}
                     >
-                      <Stack
-                        direction={{ xs: "row", sm: "column" }}
-                        spacing={{ xs: 1.5, sm: 1.75 }}
+                      <CardActionArea
+                        onClick={o.onClick}
                         sx={{
-                          alignItems: { xs: "flex-start", sm: "stretch" },
                           flex: 1,
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "stretch",
+                          justifyContent: "flex-start",
+                          // icon left + text on tablets/desktop keeps cards compact
+                          p: { xs: 2, sm: 2.5, md: 3 },
                         }}
                       >
-                        <Box
+                        <Stack
+                          direction={{ xs: "row", sm: "column" }}
+                          spacing={{ xs: 1.5, sm: 1.75 }}
                           sx={{
-                            flexShrink: 0,
-                            width: { xs: 44, md: 50 },
-                            height: { xs: 44, md: 50 },
-                            borderRadius: "15px",
-                            background: o.iconGradient,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "#fff",
-                            boxShadow: o.iconShadow,
+                            alignItems: { xs: "flex-start", sm: "stretch" },
+                            flex: 1,
                           }}
                         >
-                          <motion.div
-                            animate={o.iconMotion}
-                            transition={{
-                              duration: 3,
-                              repeat: Infinity,
-                              ease: "easeInOut",
-                            }}
-                            style={{
+                          <Box
+                            sx={{
+                              flexShrink: 0,
+                              width: { xs: 44, md: 50 },
+                              height: { xs: 44, md: 50 },
+                              borderRadius: "15px",
+                              background: o.iconGradient,
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
+                              color: "#fff",
+                              boxShadow: o.iconShadow,
                             }}
                           >
-                            <o.Icon sx={{ fontSize: { xs: 24, md: 27 } }} />
-                          </motion.div>
-                        </Box>
+                            <motion.div
+                              animate={o.iconMotion}
+                              transition={{
+                                duration: 3,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                              }}
+                            >
+                              <o.Icon sx={{ fontSize: { xs: 24, md: 27 } }} />
+                            </motion.div>
+                          </Box>
 
-                        <Stack sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography
-                            component="h3"
-                            sx={{
-                              fontWeight: 800,
-                              color: o.titleColor,
-                              fontFamily: FONT,
-                              lineHeight: 1.25,
-                              fontSize: {
-                                xs: "1.05rem",
-                                sm: "1.2rem",
-                                md: "1.3rem",
-                              },
-                              mb: 0.5,
-                            }}
-                          >
-                            {o.title}
-                          </Typography>
-                          <Typography
-                            sx={{
-                              color: "#64748b",
-                              lineHeight: 1.55,
-                              fontFamily: FONT,
-                              fontSize: { xs: "0.82rem", sm: "0.9rem" },
-                            }}
-                          >
-                            {o.description}
-                          </Typography>
+                          <Stack sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography
+                              component="h3"
+                              sx={{
+                                fontWeight: 800,
+                                color: o.titleColor,
+                                fontFamily: FONT,
+                                lineHeight: 1.25,
+                                fontSize: {
+                                  xs: "1.05rem",
+                                  sm: "1.2rem",
+                                  md: "1.3rem",
+                                },
+                                mb: 0.5,
+                              }}
+                            >
+                              {o.title}
+                            </Typography>
+                            <Typography
+                              sx={{
+                                color: "#64748b",
+                                lineHeight: 1.55,
+                                fontFamily: FONT,
+                                fontSize: { xs: "0.82rem", sm: "0.9rem" },
+                              }}
+                            >
+                              {o.description}
+                            </Typography>
 
-                          {/* CTA pinned to the bottom so both cards line up */}
-                          <Stack
-                            direction="row"
-                            spacing={0.75}
-                            sx={{
-                              alignItems: "center",
-                              color: o.accent,
-                              mt: "auto",
-                              pt: { xs: 1.5, sm: 2 },
-                              fontFamily: FONT,
-                              fontWeight: 700,
-                              fontSize: { xs: "0.85rem", sm: "0.9rem" },
-                            }}
-                          >
-                            <span>{o.cta}</span>
-                            <ArrowForwardRounded
-                              className="cta-arrow"
-                              sx={{ fontSize: 18, transition: "transform .2s" }}
-                            />
+                            {/* CTA pinned to the bottom so both cards line up */}
+                            <Stack
+                              direction="row"
+                              spacing={0.75}
+                              sx={{
+                                alignItems: "center",
+                                color: o.accent,
+                                mt: "auto",
+                                pt: { xs: 1.5, sm: 2 },
+                                fontFamily: FONT,
+                                fontWeight: 700,
+                                fontSize: { xs: "0.85rem", sm: "0.9rem" },
+                              }}
+                            >
+                              <span>{o.cta}</span>
+                              <ArrowForwardRounded
+                                className="cta-arrow"
+                                sx={{
+                                  fontSize: 18,
+                                  transition: "transform .2s",
+                                }}
+                              />
+                            </Stack>
                           </Stack>
                         </Stack>
-                      </Stack>
-                    </CardActionArea>
-                  </Card>
-                </motion.div>
+                      </CardActionArea>
+                    </Card>
+                  </motion.div>
+                </Box>
               </Grid>
             ))}
           </Grid>

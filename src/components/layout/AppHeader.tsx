@@ -56,31 +56,26 @@ const AppHeader = ({ portal, onMenuClick }: Props) => {
         ? "HR"
         : "SA";
 
+  // same see-through tint as the sidebar
   const themeStyles = {
     headerBg: isCandidate
-      ? "rgba(235, 240, 255, 0.4)" // Blue Glass
-      : "rgba(245, 235, 255, 0.4)", // Purple Glass
-
+      ? "rgba(235, 242, 255, 0.2)"
+      : "rgba(245, 235, 255, 0.2)",
     headerBorder: isCandidate
-      ? "rgba(147, 197, 253, 0.5)"
-      : "rgba(216, 180, 254, 0.5)",
-
+      ? "rgba(147, 197, 253, 1.35)"
+      : "rgba(216, 180, 254, 1.35)",
     titleColor: isCandidate ? "#1d4ed8" : "#6b21a8",
     subtitleColor: isCandidate ? "#3b82f6" : "#9333ea",
     iconColor: isCandidate ? "#2563eb" : "#9333ea",
-
     avatarGradient: isCandidate
       ? "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)"
       : "linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)",
-
     avatarShadow: isCandidate
       ? "0 4px 14px rgba(37, 99, 235, 0.35)"
       : "0 4px 14px rgba(168, 85, 247, 0.35)",
-
     headerShadow: isCandidate
-      ? "0 10px 30px -10px rgba(37, 99, 235, 0.12), 0 4px 12px rgba(0, 0, 0, 0.02)"
-      : "0 10px 30px -10px rgba(168, 85, 247, 0.12), 0 4px 12px rgba(0, 0, 0, 0.02)",
-
+      ? "0 8px 24px -8px rgba(37, 99, 235, 0.12)"
+      : "0 8px 24px -8px rgba(168, 85, 247, 0.12)",
     btnHoverShadow: isCandidate
       ? "0 4px 12px rgba(37, 99, 235, 0.2)"
       : "0 4px 12px rgba(147, 51, 234, 0.2)",
@@ -108,9 +103,9 @@ const AppHeader = ({ portal, onMenuClick }: Props) => {
         position="static"
         elevation={0}
         sx={{
-          bgcolor: themeStyles.headerBg,
-          backdropFilter: "blur(20px) saturate(160%)",
-          WebkitBackdropFilter: "blur(20px) saturate(160%)",
+          background: themeStyles.headerBg,
+          backdropFilter: "blur(12px) saturate(160%)",
+          WebkitBackdropFilter: "blur(12px) saturate(160%)",
           borderRadius: "20px",
           border: `1px solid ${themeStyles.headerBorder}`,
           boxShadow: themeStyles.headerShadow,
@@ -130,10 +125,8 @@ const AppHeader = ({ portal, onMenuClick }: Props) => {
               onClick={onMenuClick}
               sx={{
                 display: { xs: "inline-flex", md: "none" },
-                bgcolor: "rgba(255, 255, 255, 0.6)",
+                bgcolor: "rgba(255, 255, 255, 0.92)",
                 color: themeStyles.iconColor,
-                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
-                border: "1px solid rgba(255, 255, 255, 0.8)",
                 "&:hover": { bgcolor: "#ffffff" },
               }}
             >
@@ -170,10 +163,8 @@ const AppHeader = ({ portal, onMenuClick }: Props) => {
           <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
             <IconButton
               sx={{
-                bgcolor: "rgba(255, 255, 255, 0.6)",
+                bgcolor: "rgba(255, 255, 255, 0.92)",
                 color: themeStyles.iconColor,
-                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
-                border: "1px solid rgba(255, 255, 255, 0.8)",
                 transition: "all 0.2s ease-in-out",
                 "&:hover": {
                   bgcolor: "#ffffff",
@@ -208,15 +199,13 @@ const AppHeader = ({ portal, onMenuClick }: Props) => {
               onClick={handleLogout}
               disabled={isLoading}
               sx={{
-                bgcolor: "rgba(254, 242, 242, 0.45)",
-                color: "#ef4444",
-                boxShadow: "0 2px 8px rgba(239, 68, 68, 0.08)",
-                border: "1px solid rgba(254, 202, 202, 0.5)",
+                bgcolor: "rgba(254, 242, 242, 0.95)",
+                color: "#dc2626",
                 transition: "all 0.2s ease-in-out",
                 "&:hover": {
-                  bgcolor: "rgba(254, 226, 226, 0.75)",
+                  bgcolor: "#fee2e2",
                   transform: "translateY(-1px)",
-                  boxShadow: "0 4px 12px rgba(239, 68, 68, 0.2)",
+                  boxShadow: themeStyles.btnHoverShadow,
                 },
               }}
             >

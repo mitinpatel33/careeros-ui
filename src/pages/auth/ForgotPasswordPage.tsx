@@ -53,6 +53,7 @@ const ForgotPasswordPage = () => {
       sx={{
         minHeight: "100vh",
         width: "100%",
+        maxWidth: "550px",
         background:
           "linear-gradient(135deg,#667eea,#764ba2)",
         display: "flex",
@@ -76,10 +77,6 @@ const ForgotPasswordPage = () => {
         }}
         transition={{
           duration: 0.5,
-        }}
-        style={{
-          width: "100%",
-          maxWidth: "550px",
         }}
       >
         <AuthCard

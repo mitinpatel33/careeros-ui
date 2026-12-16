@@ -59,13 +59,11 @@ const AppSidebar = ({ portal, mobileOpen, onClose }: Props) => {
 
   const isCandidate = portal === "candidate";
 
+  // see-through tint, so the app background shows through
   const themeStyles = {
     sidebarBg: isCandidate
-      ? "rgba(235, 240, 255, 0.25)"
-      : "rgba(245, 235, 255, 0.25)",
-    borderRight: isCandidate
-      ? "1px solid rgba(147, 197, 253, 0.35)"
-      : "1px solid rgba(216, 180, 254, 0.35)",
+      ? "rgba(235, 242, 255, 0.2)"
+      : "rgba(245, 235, 255, 0.2)",
     titleColor: isCandidate ? "#1d4ed8" : "#6b21a8",
     subtitleColor: isCandidate ? "#3b82f6" : "#9333ea",
     iconColor: isCandidate ? "#2563eb" : "#9333ea",
@@ -77,9 +75,11 @@ const AppSidebar = ({ portal, mobileOpen, onClose }: Props) => {
     activeShadow: isCandidate
       ? "0 8px 20px rgba(37, 99, 235, 0.35)"
       : "0 8px 20px rgba(168, 85, 247, 0.35)",
-    btnHoverBg: isCandidate
-      ? "rgba(239, 246, 255, 0.6)"
-      : "rgba(255, 255, 255, 0.4)",
+    itemBg: "rgba(255, 255, 255, 0.18)",
+    btnHoverBg: "rgba(255, 255, 255, 0.55)",
+    lineColor: isCandidate
+      ? "rgba(147, 197, 253, 1.35)"
+      : "rgba(1, 0, 2, 0.35)",
     avatarBg: isCandidate ? "#2563eb" : "#9333ea",
     avatarShadow: isCandidate
       ? "0 4px 12px rgba(37, 99, 235, 0.3)"
@@ -110,10 +110,10 @@ const AppSidebar = ({ portal, mobileOpen, onClose }: Props) => {
         flexDirection: "column",
         position: "relative",
         overflow: "hidden",
-        bgcolor: themeStyles.sidebarBg,
-        backdropFilter: "blur(20px) saturate(160%)",
-        WebkitBackdropFilter: "blur(20px) saturate(160%)",
-        borderRight: themeStyles.borderRight,
+        background: themeStyles.sidebarBg,
+        backdropFilter: "blur(12px) saturate(160%)",
+        WebkitBackdropFilter: "blur(12px) saturate(160%)",
+        borderRight: `1px solid ${themeStyles.lineColor}`,
         boxShadow: "4px 0 24px rgba(0, 0, 0, 0.03)",
         transition: "all 0.3s ease",
       }}
@@ -162,14 +162,7 @@ const AppSidebar = ({ portal, mobileOpen, onClose }: Props) => {
         </Stack>
       </Box>
 
-      <Divider
-        sx={{
-          borderColor: isCandidate
-            ? "rgba(147, 197, 253, 0.3)"
-            : "rgba(216, 180, 254, 0.3)",
-          mx: 2.5,
-        }}
-      />
+      <Divider sx={{ borderColor: themeStyles.lineColor, mx: 2.5 }} />
 
       <Box
         sx={{
@@ -210,12 +203,9 @@ const AppSidebar = ({ portal, mobileOpen, onClose }: Props) => {
                     : themeStyles.inactiveTextColor,
                   background: active
                     ? themeStyles.activeGradient
-                    : "rgba(255, 255, 255, 0.25)",
-                  backdropFilter: active ? "none" : "blur(8px)",
+                    : themeStyles.itemBg,
                   boxShadow: active ? themeStyles.activeShadow : "none",
-                  border: active
-                    ? "1px solid rgba(255, 255, 255, 0.5)"
-                    : "1px solid rgba(255, 255, 255, 0.35)",
+                  border: `1px solid ${themeStyles.lineColor}`,
                   transition: "all .2s ease-in-out",
                   "&:hover": {
                     background: active
@@ -263,10 +253,8 @@ const AppSidebar = ({ portal, mobileOpen, onClose }: Props) => {
           sx={{
             p: 1.5,
             borderRadius: "18px",
-            bgcolor: "rgba(255, 255, 255, 0.3)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(255, 255, 255, 0.45)",
-            boxShadow: "0 4px 15px rgba(0, 0, 0, 0.03)",
+            bgcolor: "rgba(255, 255, 255, 0.2)",
+            border: `1px solid ${themeStyles.lineColor}`,
           }}
         >
           <Stack direction="row" spacing={1.3} sx={{ alignItems: "center" }}>
@@ -323,7 +311,6 @@ const AppSidebar = ({ portal, mobileOpen, onClose }: Props) => {
               textTransform: "none",
               fontWeight: 600,
               bgcolor: "rgba(254, 242, 242, 0.45)",
-              backdropFilter: "blur(6px)",
               fontSize: 13,
               py: 0.8,
               border: "1px solid rgba(254, 202, 202, 0.5)",

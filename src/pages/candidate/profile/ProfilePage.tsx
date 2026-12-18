@@ -54,6 +54,8 @@ import GenericListStep from "./GenericListStep";
 import { useProfession } from "../../Profession/UseProfession";
 import { AiModeSwitch, AiNudgeBanner } from "../ai/AiEntryPoints";
 
+const MotionBox = motion.create(Box);
+
 const themeStyles = {
   titleColor: "#1d4ed8",
   subtitleColor: "#3b82f6",
@@ -762,24 +764,28 @@ const ProfilePage = () => {
         height: fitScreen ? pageHeight : "auto",
         overflow: fitScreen ? "hidden" : undefined,
         overflowX: "hidden",
-        ...(fitScreen && { display: "flex", flexDirection: "column" }),
       }}
     >
-      <motion.div
+      <MotionBox
         variants={containerVariants}
         initial="hidden"
         animate="visible"
+        sx={
+          fitScreen
+            ? { height: "100%", display: "flex", flexDirection: "column" }
+            : undefined
+        }
       >
         {/* AI Nudge Banner */}
-        <motion.div variants={itemVariants}>
+        <MotionBox variants={itemVariants}>
           <Box sx={{ mb: { xs: 1, sm: 1.25, md: 1.5 } }}>
             <AiNudgeBanner completion={completionPercentage} />
           </Box>
-        </motion.div>
+        </MotionBox>
 
         {/* Page Top Header */}
         {!isHubView && (
-          <motion.div variants={itemVariants}>
+          <MotionBox variants={itemVariants}>
             <Paper
               elevation={0}
               sx={{
@@ -894,7 +900,7 @@ const ProfilePage = () => {
                 </Stack>
               </Stack>
             </Paper>
-          </motion.div>
+          </MotionBox>
         )}
 
         {/* Dynamic View: Choice Hub or Profile Step Workflow */}
@@ -939,28 +945,29 @@ const ProfilePage = () => {
                 },
               }}
             >
-              <Box sx={fitScreen ? { height: "100%" } : undefined}>
-                <motion.div variants={itemVariants}>
-                  <ProfileStepCards
-                    steps={steps}
-                    activeStep={stepKey}
-                    completion={completionPercentage}
-                    fullName={candidate.fullName}
-                    jobTitle={personalData?.data?.jobTitle}
-                    photoURL={
-                      personalData?.data?.photoUrl ||
-                      personalData?.data?.photoURL ||
-                      ""
-                    }
-                    onStepChange={(step) => {
-                      setPricingFor(null);
-                      setIsPreviewMode(false);
-                      setActiveStep(step);
-                    }}
-                    completedSteps={completionData?.data?.completedSteps ?? []}
-                  />
-                </motion.div>
-              </Box>
+              <MotionBox
+                variants={itemVariants}
+                sx={fitScreen ? { height: "100%" } : undefined}
+              >
+                <ProfileStepCards
+                  steps={steps}
+                  activeStep={stepKey}
+                  completion={completionPercentage}
+                  fullName={candidate.fullName}
+                  jobTitle={personalData?.data?.jobTitle}
+                  photoURL={
+                    personalData?.data?.photoUrl ||
+                    personalData?.data?.photoURL ||
+                    ""
+                  }
+                  onStepChange={(step) => {
+                    setPricingFor(null);
+                    setIsPreviewMode(false);
+                    setActiveStep(step);
+                  }}
+                  completedSteps={completionData?.data?.completedSteps ?? []}
+                />
+              </MotionBox>
             </Grid>
 
             <Grid
@@ -989,7 +996,7 @@ const ProfilePage = () => {
                 )}
               </Box>
               <AnimatePresence mode="wait">
-                <Box
+                <MotionBox
                   key={
                     stepKey +
                     (pricingFor
@@ -998,52 +1005,49 @@ const ProfilePage = () => {
                         ? "-preview"
                         : "-step")
                   }
+                  variants={stepTransitionVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
                   sx={
                     fitScreen
                       ? { width: "100%", flex: "1 1 0", minHeight: 0 }
                       : { width: "100%" }
                   }
                 >
-                  <motion.div
-                    variants={stepTransitionVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
+                  {/* scroll area: remounts per step, so each step starts at the top */}
+                  <Box
+                    sx={{
+                      height: { lg: "100%" },
+                      borderRadius: { lg: "18px" },
+                      ...(fitScreen && scrollAreaSx),
+                    }}
                   >
-                    {/* scroll area: remounts per step, so each step starts at the top */}
+                    {/* the form stays mounted while saving, so typed values are kept */}
                     <Box
+                      aria-busy={isSaving}
                       sx={{
-                        height: { lg: "100%" },
-                        borderRadius: { lg: "18px" },
-                        ...(fitScreen && scrollAreaSx),
+                        // short steps stretch to the sidebar height, long ones scroll
+                        minHeight: { lg: "100%" },
+                        display: "flex",
+                        flexDirection: "column",
+                        "& > *": { flex: "1 0 auto" },
+                        pointerEvents: isSaving ? "none" : "auto",
+                        opacity: isSaving ? 0.7 : 1,
+                        transition: "opacity 0.2s",
                       }}
                     >
-                      {/* the form stays mounted while saving, so typed values are kept */}
-                      <Box
-                        aria-busy={isSaving}
-                        sx={{
-                          // short steps stretch to the sidebar height, long ones scroll
-                          minHeight: { lg: "100%" },
-                          display: "flex",
-                          flexDirection: "column",
-                          "& > *": { flex: "1 0 auto" },
-                          pointerEvents: isSaving ? "none" : "auto",
-                          opacity: isSaving ? 0.7 : 1,
-                          transition: "opacity 0.2s",
-                        }}
-                      >
-                        <Suspense fallback={<TabLoader />}>
-                          {renderActiveStep()}
-                        </Suspense>
-                      </Box>
+                      <Suspense fallback={<TabLoader />}>
+                        {renderActiveStep()}
+                      </Suspense>
                     </Box>
-                  </motion.div>
-                </Box>
+                  </Box>
+                </MotionBox>
               </AnimatePresence>
             </Grid>
           </Grid>
         )}
-      </motion.div>
+      </MotionBox>
 
       {!isHubView && <AiModeDock />}
 
